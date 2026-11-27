@@ -1,0 +1,378 @@
+{
+  "four_models_evaluation": {
+    "Logistic Regression": {
+      "model_name": "Logistic Regression",
+      "accuracy": 0.3115,
+      "macro_precision": 0.3124,
+      "macro_recall": 0.3078,
+      "macro_f1": 0.2903,
+      "weighted_f1": 0.3331,
+      "class_metrics": {
+        "Minor": {
+          "precision": 0.5315,
+          "recall": 0.3179,
+          "f1_score": 0.3978,
+          "support": 2205
+        },
+        "Serious": {
+          "precision": 0.2715,
+          "recall": 0.3055,
+          "f1_score": 0.2875,
+          "support": 1198
+        },
+        "Fatal": {
+          "precision": 0.1343,
+          "recall": 0.2998,
+          "f1_score": 0.1855,
+          "support": 597
+        }
+      },
+      "confusion_matrix": [
+        [
+          701,
+          772,
+          732
+        ],
+        [
+          410,
+          366,
+          422
+        ],
+        [
+          208,
+          210,
+          179
+        ]
+      ],
+      "total_test_samples": 4000
+    },
+    "Gradient Boosting": {
+      "model_name": "Gradient Boosting",
+      "accuracy": 0.3063,
+      "macro_precision": 0.3192,
+      "macro_recall": 0.3135,
+      "macro_f1": 0.2885,
+      "weighted_f1": 0.3302,
+      "class_metrics": {
+        "Minor": {
+          "precision": 0.5388,
+          "recall": 0.3184,
+          "f1_score": 0.4002,
+          "support": 2205
+        },
+        "Serious": {
+          "precision": 0.2836,
+          "recall": 0.2521,
+          "f1_score": 0.2669,
+          "support": 1198
+        },
+        "Fatal": {
+          "precision": 0.1354,
+          "recall": 0.3702,
+          "f1_score": 0.1983,
+          "support": 597
+        }
+      },
+      "confusion_matrix": [
+        [
+          702,
+          602,
+          901
+        ],
+        [
+          386,
+          302,
+          510
+        ],
+        [
+          215,
+          161,
+          221
+        ]
+      ],
+      "total_test_samples": 4000
+    },
+    "Standalone KAN": {
+      "model_name": "Standalone KAN",
+      "accuracy": 0.3872,
+      "macro_precision": 0.3316,
+      "macro_recall": 0.3333,
+      "macro_f1": 0.3291,
+      "weighted_f1": 0.3975,
+      "class_metrics": {
+        "Minor": {
+          "precision": 0.5476,
+          "recall": 0.4907,
+          "f1_score": 0.5176,
+          "support": 2205
+        },
+        "Serious": {
+          "precision": 0.2899,
+          "recall": 0.2713,
+          "f1_score": 0.2803,
+          "support": 1198
+        },
+        "Fatal": {
+          "precision": 0.1573,
+          "recall": 0.2379,
+          "f1_score": 0.1893,
+          "support": 597
+        }
+      },
+      "confusion_matrix": [
+        [
+          1082,
+          636,
+          487
+        ],
+        [
+          599,
+          325,
+          274
+        ],
+        [
+          295,
+          160,
+          142
+        ]
+      ],
+      "total_test_samples": 4000
+    },
+    "Proposed HAKA": {
+      "model_name": "Proposed HAKA",
+      "accuracy": 0.257,
+      "macro_precision": 0.3269,
+      "macro_recall": 0.3265,
+      "macro_f1": 0.2578,
+      "weighted_f1": 0.264,
+      "class_metrics": {
+        "Minor": {
+          "precision": 0.5479,
+          "recall": 0.1764,
+          "f1_score": 0.2669,
+          "support": 2205
+        },
+        "Serious": {
+          "precision": 0.2852,
+          "recall": 0.2654,
+          "f1_score": 0.275,
+          "support": 1198
+        },
+        "Fatal": {
+          "precision": 0.1476,
+          "recall": 0.5377,
+          "f1_score": 0.2316,
+          "support": 597
+        }
+      },
+      "confusion_matrix": [
+        [
+          389,
+          626,
+          1190
+        ],
+        [
+          216,
+          318,
+          664
+        ],
+        [
+          105,
+          171,
+          321
+        ]
+      ],
+      "total_test_samples": 4000
+    }
+  },
+  "comparison": {
+    "comparison_table": [
+      {
+        "model": "Logistic Regression",
+        "accuracy": 0.3115,
+        "macro_f1": 0.2903,
+        "macro_precision": 0.3124,
+        "macro_recall": 0.3078,
+        "weighted_f1": 0.3331,
+        "fatal_f1": 0.1855,
+        "serious_f1": 0.2875,
+        "minor_f1": 0.3978
+      },
+      {
+        "model": "Gradient Boosting",
+        "accuracy": 0.3063,
+        "macro_f1": 0.2885,
+        "macro_precision": 0.3192,
+        "macro_recall": 0.3135,
+        "weighted_f1": 0.3302,
+        "fatal_f1": 0.1983,
+        "serious_f1": 0.2669,
+        "minor_f1": 0.4002
+      },
+      {
+        "model": "Standalone KAN",
+        "accuracy": 0.3872,
+        "macro_f1": 0.3291,
+        "macro_precision": 0.3316,
+        "macro_recall": 0.3333,
+        "weighted_f1": 0.3975,
+        "fatal_f1": 0.1893,
+        "serious_f1": 0.2803,
+        "minor_f1": 0.5176
+      },
+      {
+        "model": "Proposed HAKA",
+        "accuracy": 0.257,
+        "macro_f1": 0.2578,
+        "macro_precision": 0.3269,
+        "macro_recall": 0.3265,
+        "weighted_f1": 0.264,
+        "fatal_f1": 0.2316,
+        "serious_f1": 0.275,
+        "minor_f1": 0.2669
+      }
+    ],
+    "ranked_by_macro_f1": [
+      {
+        "model": "Standalone KAN",
+        "accuracy": 0.3872,
+        "macro_f1": 0.3291,
+        "macro_precision": 0.3316,
+        "macro_recall": 0.3333,
+        "weighted_f1": 0.3975,
+        "fatal_f1": 0.1893,
+        "serious_f1": 0.2803,
+        "minor_f1": 0.5176
+      },
+      {
+        "model": "Logistic Regression",
+        "accuracy": 0.3115,
+        "macro_f1": 0.2903,
+        "macro_precision": 0.3124,
+        "macro_recall": 0.3078,
+        "weighted_f1": 0.3331,
+        "fatal_f1": 0.1855,
+        "serious_f1": 0.2875,
+        "minor_f1": 0.3978
+      },
+      {
+        "model": "Gradient Boosting",
+        "accuracy": 0.3063,
+        "macro_f1": 0.2885,
+        "macro_precision": 0.3192,
+        "macro_recall": 0.3135,
+        "weighted_f1": 0.3302,
+        "fatal_f1": 0.1983,
+        "serious_f1": 0.2669,
+        "minor_f1": 0.4002
+      },
+      {
+        "model": "Proposed HAKA",
+        "accuracy": 0.257,
+        "macro_f1": 0.2578,
+        "macro_precision": 0.3269,
+        "macro_recall": 0.3265,
+        "weighted_f1": 0.264,
+        "fatal_f1": 0.2316,
+        "serious_f1": 0.275,
+        "minor_f1": 0.2669
+      }
+    ],
+    "best_model_name": "Standalone KAN",
+    "summary": "Evaluated 4 distinct models on identical test data. Top model by Macro-F1 is 'Standalone KAN' with Macro-F1=0.3291 and Accuracy=38.7%. Results reflect empirical performance without artificial score inflation."
+  },
+  "haka_history": [
+    {
+      "epoch": 1,
+      "train_loss": 1.1453,
+      "train_acc": 0.3204,
+      "val_loss": 1.1261,
+      "val_acc": 0.1663
+    },
+    {
+      "epoch": 2,
+      "train_loss": 1.1276,
+      "train_acc": 0.3752,
+      "val_loss": 1.1204,
+      "val_acc": 0.286
+    },
+    {
+      "epoch": 3,
+      "train_loss": 1.1238,
+      "train_acc": 0.3448,
+      "val_loss": 1.1172,
+      "val_acc": 0.4595
+    },
+    {
+      "epoch": 4,
+      "train_loss": 1.1205,
+      "train_acc": 0.3704,
+      "val_loss": 1.1148,
+      "val_acc": 0.2928
+    },
+    {
+      "epoch": 5,
+      "train_loss": 1.1185,
+      "train_acc": 0.3562,
+      "val_loss": 1.114,
+      "val_acc": 0.3633
+    },
+    {
+      "epoch": 6,
+      "train_loss": 1.117,
+      "train_acc": 0.3879,
+      "val_loss": 1.1133,
+      "val_acc": 0.407
+    },
+    {
+      "epoch": 7,
+      "train_loss": 1.1163,
+      "train_acc": 0.3845,
+      "val_loss": 1.1124,
+      "val_acc": 0.3982
+    },
+    {
+      "epoch": 8,
+      "train_loss": 1.1144,
+      "train_acc": 0.3842,
+      "val_loss": 1.1128,
+      "val_acc": 0.257
+    }
+  ],
+  "test_samples": 4000,
+  "feature_names": [
+    "hour",
+    "vehicles_involved",
+    "lanes",
+    "temperature",
+    "road_type_highway",
+    "road_type_rural",
+    "road_type_urban",
+    "weather_clear",
+    "weather_fog",
+    "weather_rain",
+    "visibility_high",
+    "visibility_low",
+    "visibility_medium",
+    "lighting_darkness",
+    "lighting_daylight",
+    "lighting_dusk_dawn",
+    "traffic_density_high",
+    "traffic_density_low",
+    "traffic_density_medium",
+    "day_of_week_friday",
+    "day_of_week_monday",
+    "day_of_week_saturday",
+    "day_of_week_sunday",
+    "day_of_week_thursday",
+    "day_of_week_tuesday",
+    "day_of_week_wednesday",
+    "is_weekend_0",
+    "is_weekend_1",
+    "traffic_signal_0",
+    "traffic_signal_1",
+    "is_peak_hour_0",
+    "is_peak_hour_1"
+  ],
+  "timestamp": 1795799127.297069
+}
