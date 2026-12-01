@@ -1,0 +1,109 @@
+"""Bootstrap database, ingest authentic RTA dataset, train all 4 tabular models + RoadHazardCNN, and print real metrics."""
+
+import os
+import json
+from backend.app.db.base import Base
+from backend.app.db.models import Dataset, ModelRecord, TrainingJob, User
+from backend.app.db.session import SessionLocal, engine
+from backend.app.main import bootstrap_default_users
+from backend.app.services.dataset_service import ingest_dataset_bytes
+from backend.app.services.image_service import train_and_register_cnn
+from backend.app.services.report_service import generate_evaluation_report
+from backend.app.services.training_service import execute_training_job
+
+
+def main() -> None:
+    Base.metadata.create_all(bind=engine)
+    bootstrap_default_users()
+
+    db = SessionLocal()
+    try:
+        admin = db.query(User).filter(User.role == "ADMIN").first()
+        rta_path = os.path.abspath("data/rta_dataset_raw.csv")
+        if not os.path.exists(rta_path):
+            raise FileNotFoundError(f"Missing authentic dataset at {rta_path}")
+
+        ds = db.query(Dataset).filter(Dataset.name == "Addis Ababa RTA Dataset (2017-2020)").first()
+        if not ds:
+            with open(rta_path, "rb") as f:
+                content = f.read()
+            ds = ingest_dataset_bytes(
+                db=db,
+                owner_id=admin.id,
+                filename="rta_dataset_raw.csv",
+                content=content,
+                name="Addis Ababa RTA Dataset (2017-2020)",
+                description="Authentic road traffic accident records from Addis Ababa Sub-City Police Departments (12,316 rows, 32 columns).",
+                source="Addis Ababa Sub-City Police Departments (RTA Dataset)",
+                source_url="https://raw.githubusercontent.com/avikumart/Road-Traffic-Severity-Classification-Project/main/RTA%20Dataset.csv",
+                license_name="Public Research Dataset",
+                target_column="accident_severity",
+                is_synthetic=False,
+            )
+            print(f"[+] Ingested dataset: {ds.name} ({ds.row_count} rows, id={ds.id})")
+        else:
+            print(f"[=] Dataset already registered: {ds.id}")
+
+        # Train all 4 tabular models if not already registered
+        existing_tabular = (
+            db.query(ModelRecord)
+            .filter(ModelRecord.model_type.in_(["logistic_regression", "gradient_boosting", "standalone_kan", "haka"]))
+            .count()
+        )
+        if existing_tabular < 4:
+            model_types = ["logistic_regression", "gradient_boosting", "standalone_kan", "haka"]
+            cfg = {
+                "model_types": model_types,
+                "epochs": 15,
+                "batch_size": 128,
+                "learning_rate": 0.001,
+                "latent_dim": 16,
+                "kan_hidden_dim": 16,
+                "grid_size": 5,
+                "reconstruction_weight": 0.15,
+                "early_stopping_patience": 4,
+                "random_seed": 42,
+            }
+            job = TrainingJob(
+                dataset_id=ds.id,
+                model_type=",".join(model_types),
+                configuration=cfg,
+                status="QUEUED",
+                progress=0.0,
+                logs=["Bootstrap training queued."],
+                epoch_history=[],
+                created_by=admin.id,
+            )
+            db.add(job)
+            db.commit()
+            db.refresh(job)
+            print(f"[*] Running 4-model tabular training job {job.id}...")
+            execute_training_job(job.id)
+        else:
+            print("[=] Tabular models already registered.")
+
+        # Train Road Hazard CNN if not registered
+        existing_cnn = db.query(ModelRecord).filter(ModelRecord.model_type == "road_hazard_cnn").count()
+        if existing_cnn == 0:
+            print("[*] Training Road Hazard CNN (70/15/15 split, 10 epochs)...")
+            cnn_rec = train_and_register_cnn(db, user_id=admin.id, epochs=10)
+            print(f"[+] Registered CNN: v{cnn_rec.version}, metrics={json.dumps(cnn_rec.metrics)}")
+        else:
+            print("[=] Road Hazard CNN already registered.")
+
+        # Generate initial evaluation report
+        rep = generate_evaluation_report(
+            db, user_id=admin.id, title="RoadSafe AI Verified Benchmark Report", dataset_id=ds.id
+        )
+        print(f"[+] Generated report: {rep.id}")
+
+        # Print summary metrics
+        print("\n=== REGISTERED MODELS SUMMARY ===")
+        for m in db.query(ModelRecord).order_by(ModelRecord.created_at.asc()).all():
+            print(f"  - {m.name} ({m.model_type} v{m.version}): {json.dumps(m.metrics)}")
+    finally:
+        db.close()
+
+
+if __name__ == "__main__":
+    main()

@@ -1,0 +1,26 @@
+groups:
+  - name: roadsafe_alerts
+    rules:
+      - alert: RoadSafeBackendDown
+        expr: up{job="roadsafe_backend"} == 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "RoadSafe AI backend is unreachable"
+
+      - alert: RoadSafeHighErrorRate
+        expr: rate(roadsafe_http_requests_total{status=~"5.."}[5m]) > 0.05
+        for: 2m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Elevated 5xx error rate on RoadSafe AI API"
+
+      - alert: RoadSafeHighLatency
+        expr: histogram_quantile(0.95, rate(roadsafe_http_request_duration_seconds_bucket[5m])) > 2.0
+        for: 3m
+        labels:
+          severity: warning
+        annotations:
+          summary: "p95 API latency exceeds 2 seconds"

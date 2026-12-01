@@ -38,3 +38,9 @@ desktop.ini
 .pytest_cache/
 .coverage
 htmlcov/
+
+# Secrets & local runtime state
+.env
+storage_objects/
+data/*.db
+data/*.db-journal

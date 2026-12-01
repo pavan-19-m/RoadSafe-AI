@@ -1,0 +1,224 @@
+"""Comprehensive unit and integration tests for RoadSafe AI v2."""
+
+import io
+import os
+import numpy as np
+import pandas as pd
+import pytest
+import torch
+from PIL import Image
+from fastapi.testclient import TestClient
+
+from backend.app.main import app, bootstrap_default_users
+from backend.app.db.base import Base
+from backend.app.db.session import engine
+from backend.app.ml.preprocessing import clean_and_validate_dataframe, prepare_stratified_splits
+from backend.app.ml.kan import StandaloneKAN
+from backend.app.ml.haka import HAKAModel
+from backend.app.ml.tabular_models import build_logistic_regression, build_gradient_boosting
+from backend.app.ml.evaluator import evaluate_predictions
+from backend.app.ml.image_cnn import RoadHazardCNN
+from backend.app.ml.gradcam import run_gradcam_inference
+from backend.app.ml.shap_explainer import compute_global_shap, compute_local_shap
+from backend.app.security.upload_security import validate_csv_upload, validate_image_upload
+from backend.app.core.exceptions import AppError
+
+
+@pytest.fixture(scope="module")
+def client():
+    Base.metadata.create_all(bind=engine)
+    bootstrap_default_users()
+    with TestClient(app) as c:
+        yield c
+
+
+def _login(client: TestClient, email: str, password: str) -> dict:
+    r = client.post("/api/v1/auth/login", json={"email": email, "password": password})
+    assert r.status_code == 200, r.text
+    data = r.json()
+    return {"Authorization": f"Bearer {data['access_token']}"}
+
+
+def _make_sample_csv_bytes(n: int = 90) -> bytes:
+    rng = np.random.default_rng(42)
+    severities = ["Slight Injury"] * (n // 3) + ["Serious Injury"] * (n // 3) + ["Fatal injury"] * (n - 2 * (n // 3))
+    df = pd.DataFrame({
+        "Time": [f"{i % 24:02d}:15:00" for i in range(n)],
+        "Day_of_week": rng.choice(["Monday", "Friday", "Sunday"], size=n),
+        "Weather_conditions": rng.choice(["Normal", "Raining", "Fog or mist"], size=n),
+        "Light_conditions": rng.choice(["Daylight", "Darkness - lights lit"], size=n),
+        "Number_of_vehicles_involved": rng.integers(1, 5, size=n),
+        "Number_of_casualties": rng.integers(1, 4, size=n),  # leakage column!
+        "Accident_severity": severities,
+    })
+    return df.to_csv(index=False).encode("utf-8")
+
+
+def test_health_and_ready(client: TestClient):
+    h = client.get("/api/v1/health")
+    assert h.status_code == 200
+    assert h.json()["status"] == "ok"
+
+    r = client.get("/api/v1/ready")
+    assert r.status_code == 200
+    assert r.json()["checks"]["database"] == "ok"
+
+    m = client.get("/api/v1/metrics")
+    assert m.status_code == 200
+    assert "roadsafe_http_requests_total" in m.text
+
+
+def test_auth_and_rbac(client: TestClient):
+    # Unauthenticated rejected
+    assert client.get("/api/v1/datasets").status_code == 401
+
+    viewer_hdr = _login(client, "viewer@roadsafe.ai", "Viewer@12345")
+    analyst_hdr = _login(client, "analyst@roadsafe.ai", "Analyst@12345")
+    admin_hdr = _login(client, "admin@roadsafe.ai", "Admin@12345")
+
+    # Viewer cannot upload dataset or access admin users
+    csv_bytes = _make_sample_csv_bytes()
+    r_v = client.post(
+        "/api/v1/datasets",
+        headers=viewer_hdr,
+        files={"file": ("test.csv", csv_bytes, "text/csv")},
+        data={"name": "Viewer Attempt"},
+    )
+    assert r_v.status_code == 403
+    assert client.get("/api/v1/users", headers=viewer_hdr).status_code == 403
+
+    # Analyst cannot access admin audit logs
+    assert client.get("/api/v1/admin/audit-logs", headers=analyst_hdr).status_code == 403
+
+    # Admin can access audit logs & users
+    assert client.get("/api/v1/admin/audit-logs", headers=admin_hdr).status_code == 200
+    assert client.get("/api/v1/users", headers=admin_hdr).status_code == 200
+
+
+def test_upload_security_rejects_malicious():
+    with pytest.raises(AppError):
+        validate_csv_upload("malware.exe", b"MZ\x90\x00\x03\x00")
+    with pytest.raises(AppError):
+        validate_csv_upload("payload.csv", b"<script>alert(1)</script>")
+    with pytest.raises(AppError):
+        validate_image_upload("bad.jpg", b"not-an-image")
+
+
+def test_preprocessing_leakage_and_models():
+    df = pd.read_csv(io.BytesIO(_make_sample_csv_bytes(90)))
+    df_clean, report = clean_and_validate_dataframe(df)
+    assert "number_of_casualties" in report["leakage_columns_excluded"]
+    assert "number_of_casualties" not in report["selected_features"]
+
+    splits = prepare_stratified_splits(
+        df_clean,
+        numeric_cols=report["numeric_features"],
+        categorical_cols=report["categorical_features"],
+        random_seed=42,
+    )
+    assert len(splits.y_train) + len(splits.y_val) + len(splits.y_test) == 90
+
+    # Train & evaluate all 4 model types
+    lr = build_logistic_regression().fit(splits.X_train, splits.y_train)
+    gb = build_gradient_boosting(max_iter=10).fit(splits.X_train, splits.y_train)
+    kan = StandaloneKAN(input_dim=splits.X_train.shape[1], num_classes=3, hidden_dim=8)
+    haka = HAKAModel(input_dim=splits.X_train.shape[1], num_classes=3, latent_dim=8, kan_hidden_dim=8)
+
+    for m in (lr, gb, kan, haka):
+        probs = m.predict_proba(splits.X_test)
+        assert probs.shape == (len(splits.y_test), 3)
+        assert np.allclose(probs.sum(axis=1), 1.0, atol=1e-4)
+
+    metrics = evaluate_predictions(splits.y_test, lr.predict(splits.X_test))
+    assert "macro_f1" in metrics and "confusion_matrix" in metrics
+
+    # SHAP LinearExplainer + KernelExplainer
+    g_shap = compute_global_shap(lr, "logistic_regression", splits.X_train, splits.feature_names)
+    assert g_shap["explainer"] == "LinearExplainer"
+    l_shap = compute_local_shap(haka, "haka", splits.X_test[0], splits.X_train, splits.feature_names)
+    assert len(l_shap["contributions"]) > 0
+
+
+def test_gradcam_real_heatmap():
+    cnn = RoadHazardCNN(num_classes=2)
+    img = Image.new("RGB", (128, 128), color=(110, 110, 110))
+    res = run_gradcam_inference(cnn, img, target_class=1)
+    assert res["predicted_class"] in ("Plain", "Pothole")
+    assert res["target_layer"] == "conv4"
+    assert len(res["heatmap_png"]) > 100
+    assert len(res["overlay_png"]) > 100
+
+
+def test_end_to_end_api_dataset_eda_and_report(client: TestClient):
+    analyst_hdr = _login(client, "analyst@roadsafe.ai", "Analyst@12345")
+    up = client.post(
+        "/api/v1/datasets",
+        headers=analyst_hdr,
+        files={"file": ("synthetic_unit.csv", _make_sample_csv_bytes(90), "text/csv")},
+        data={"name": "Unit Test Synthetic Dataset", "is_synthetic": "true"},
+    )
+    assert up.status_code == 201, up.text
+    ds_id = up.json()["id"]
+    assert up.json()["is_synthetic"] is True
+
+    prev = client.get(f"/api/v1/datasets/{ds_id}/preview", headers=analyst_hdr)
+    assert prev.status_code == 200
+    assert len(prev.json()["records"]) > 0
+
+    eda = client.get(f"/api/v1/datasets/{ds_id}/analysis", headers=analyst_hdr)
+    assert eda.status_code == 200
+    assert eda.json()["total_records"] == 90
+
+    rep = client.post("/api/v1/reports", headers=analyst_hdr, json={"title": "Test Report", "dataset_id": ds_id})
+    assert rep.status_code == 201
+    rep_id = rep.json()["id"]
+    dl = client.get(f"/api/v1/reports/{rep_id}/download", headers=analyst_hdr)
+    assert dl.status_code == 200
+    assert "# Test Report" in dl.text
+
+
+def test_image_structured_report_and_20plus_batch_experiment(client: TestClient):
+    # Verify public landing page & research route serve compiled SPA
+    spa_home = client.get("/")
+    assert spa_home.status_code == 200 and "RoadSafe AI" in spa_home.text
+    spa_res = client.get("/research")
+    assert spa_res.status_code == 200
+
+    analyst_hdr = _login(client, "analyst@roadsafe.ai", "Analyst@12345")
+
+    # Single image analysis + 9-section structured report + Grad-CAM PNG
+    single = client.post("/api/v1/images/analyze?sample_id=0", headers=analyst_hdr)
+    assert single.status_code == 200, single.text
+    s_data = single.json()
+    report = s_data["structured_report"]
+    for key in (
+        "A_incident_overview",
+        "B_what_is_visibly_happening",
+        "C_possible_contributing_factors",
+        "D_vehicle_analysis",
+        "E_occupant_and_people_analysis",
+        "F_road_and_environment",
+        "G_severity_analysis",
+        "H_explanation",
+        "I_summary",
+    ):
+        assert key in report
+
+    gcam_img = client.get(f"/api/v1/images/analyses/{s_data['id']}/gradcam?kind=overlay", headers=analyst_hdr)
+    assert gcam_img.status_code == 200
+    assert gcam_img.headers["content-type"].startswith("image/png")
+
+    # 20+ image held-out batch experiment (23 images)
+    batch = client.post(
+        "/api/v1/images/batch-analyze?use_heldout_test=true&name=Pytest%2023-Image%20Exp",
+        headers=analyst_hdr,
+    )
+    assert batch.status_code == 200, batch.text
+    b_data = batch.json()
+    assert b_data["total_processed"] >= 20
+    assert "accuracy" in b_data["metrics"]
+    assert "confusion_matrix" in b_data["metrics"]
+
+    exps = client.get("/api/v1/images/experiments", headers=analyst_hdr)
+    assert exps.status_code == 200
+    assert len(exps.json()) >= 1
