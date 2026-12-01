@@ -100,6 +100,9 @@ def create_app() -> FastAPI:
     assets_dir = os.path.join(frontend_dist, "assets")
     if os.path.isdir(assets_dir):
         app.mount("/assets", StaticFiles(directory=assets_dir), name="assets")
+    samples_dir = os.path.join(frontend_dist, "samples")
+    if os.path.isdir(samples_dir):
+        app.mount("/samples", StaticFiles(directory=samples_dir), name="samples")
 
     index_html = os.path.join(frontend_dist, "index.html")
     if os.path.isfile(index_html):
