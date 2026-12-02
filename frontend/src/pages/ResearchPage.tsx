@@ -1,5 +1,7 @@
+import { useState } from "react";
 import { Link } from "react-router-dom";
-import { ArrowLeft, BookOpen, Brain, ExternalLink } from "lucide-react";
+import { useQuery } from "@tanstack/react-query";
+import { ArrowLeft, BookOpen, Brain, ExternalLink, FileText } from "lucide-react";
 
 const VERIFIED_PAPERS = [
   {
@@ -76,66 +78,129 @@ const VERIFIED_PAPERS = [
   },
 ];
 
+interface DocListItem {
+  id: string;
+  title: string;
+}
+
 export function ResearchPage() {
+  const [selectedDocId, setSelectedDocId] = useState<string>("literature_review");
+
+  const { data: docsList } = useQuery({
+    queryKey: ["public-research-docs"],
+    queryFn: async () => {
+      const res = await fetch("/api/v1/public/research-docs");
+      if (!res.ok) return { documents: [] as DocListItem[] };
+      return res.json() as Promise<{ documents: DocListItem[] }>;
+    },
+  });
+
+  const { data: docContent, isLoading: docLoading } = useQuery({
+    queryKey: ["public-research-doc", selectedDocId],
+    queryFn: async () => {
+      const res = await fetch(`/api/v1/public/research-docs/${selectedDocId}`);
+      if (!res.ok) return null;
+      return res.json() as Promise<{ id: string; title: string; content: string }>;
+    },
+    enabled: !!selectedDocId,
+  });
+
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-100">
-      <header className="border-b border-slate-800 bg-slate-900/60">
+    <div className="min-h-screen bg-zinc-950 text-zinc-100">
+      <header className="border-b border-zinc-800 bg-zinc-900/60">
         <div className="mx-auto flex h-14 max-w-7xl items-center justify-between px-4 lg:px-6">
-          <Link to="/" className="inline-flex items-center gap-2 text-sm font-medium text-slate-300 hover:text-white">
+          <Link to="/" className="inline-flex items-center gap-2 text-sm font-medium text-zinc-300 hover:text-white">
             <ArrowLeft className="h-4 w-4" /> Back to Home
           </Link>
           <div className="flex items-center gap-3">
-            <Link to="/login" className="text-xs text-slate-300 hover:text-teal-300">Sign In</Link>
-            <Link to="/dashboard" className="rounded-lg bg-teal-600 px-3 py-1.5 text-xs font-semibold text-white">Dashboard</Link>
+            <Link to="/login" className="text-xs text-zinc-300 hover:text-red-400">Sign In</Link>
+            <Link to="/dashboard" className="rounded-md bg-red-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-red-500">
+              Dashboard
+            </Link>
           </div>
         </div>
       </header>
 
       <main className="mx-auto max-w-7xl space-y-10 px-4 py-10 lg:px-6">
         <div>
-          <div className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-teal-400">
+          <div className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-red-500">
             <BookOpen className="h-4 w-4" /> Academic Research &amp; Literature Review
           </div>
-          <h1 className="mt-2 text-3xl font-bold text-slate-100">
+          <h1 className="mt-2 text-3xl font-bold text-white">
             Hybrid Attention-KAN-Autoencoder (HAKA) Research Portal
           </h1>
-          <p className="mt-2 max-w-3xl text-sm text-slate-400">
-            Evidence-based literature comparison, research gap analysis, and architectural justification for RoadSafe AI.
+          <p className="mt-2 max-w-3xl text-sm text-zinc-400">
+            Evidence-based literature comparison, research gap analysis, architectural justification, and verified documentation.
           </p>
         </div>
 
         <section className="grid gap-6 lg:grid-cols-2">
-          <div className="rounded-xl border border-slate-800 bg-slate-900/70 p-6">
-            <h2 className="flex items-center gap-2 text-base font-semibold text-slate-100">
-              <Brain className="h-4 w-4 text-teal-400" /> Research Gap &amp; HAKA Positioning
+          <div className="rounded-lg border border-zinc-800 bg-zinc-900/60 p-6">
+            <h2 className="flex items-center gap-2 text-base font-semibold text-white">
+              <Brain className="h-4 w-4 text-red-500" /> Research Gap &amp; HAKA Positioning
             </h2>
-            <p className="mt-3 text-xs leading-relaxed text-slate-300">
+            <p className="mt-3 text-xs leading-relaxed text-zinc-300">
               Prior road-accident studies predominantly benchmark tree ensembles or standard MLPs, while recent KAN
               studies explore standalone spline networks or transformers. HAKA is a <strong>proposed architectural combination</strong>
               uniting an unsupervised Autoencoder bottleneck, feature-wise Latent Attention, and KANLinear classification
-              layers with joint multi-task loss. We report empirically where HAKA outperforms linear baselines and where
-              HistGradientBoosting retains higher Macro-F1 under extreme class imbalance.
+              layers with joint multi-task loss.
             </p>
           </div>
-          <div className="rounded-xl border border-slate-800 bg-slate-900/70 p-6">
-            <h2 className="text-base font-semibold text-slate-100">Empirical Benchmark Summary (N_test = 1,848)</h2>
-            <ul className="mt-3 space-y-1.5 text-xs text-slate-300">
-              <li>HistGradientBoosting: Macro-F1 0.3849 | Accuracy 63.10%</li>
-              <li>Standalone KAN: Macro-F1 0.3616 | Accuracy 83.06%</li>
-              <li>Proposed HAKA: Macro-F1 0.3556 | Accuracy 82.47%</li>
-              <li>Logistic Regression: Macro-F1 0.3172 | Accuracy 48.86%</li>
-              <li>Road Hazard CNN (N_test = 17): Accuracy 88.24% | Macro-F1 0.8786</li>
+          <div className="rounded-lg border border-zinc-800 bg-zinc-900/60 p-6">
+            <h2 className="text-base font-semibold text-white">Empirical Benchmark Summary (N_test = 1,848)</h2>
+            <ul className="mt-3 space-y-1.5 font-mono text-xs text-zinc-300">
+              <li>Proposed HAKA v2: Macro-F1 0.3924 | Accuracy 84.36%</li>
+              <li>Gradient Boosting (HistGBM v2): Macro-F1 0.3782 | Accuracy 61.80%</li>
+              <li>Standalone KAN v2: Macro-F1 0.3689 | Accuracy 83.87%</li>
+              <li>Logistic Regression v2: Macro-F1 0.3148 | Accuracy 48.48%</li>
+              <li>Road Hazard CNN v2 (N_test = 23): Accuracy 86.96% | Macro-F1 0.8655</li>
             </ul>
           </div>
         </section>
 
-        <section className="rounded-xl border border-slate-800 bg-slate-900/70 overflow-hidden">
-          <div className="border-b border-slate-800 px-5 py-4">
-            <h2 className="text-sm font-semibold text-slate-100">Verified Peer-Reviewed &amp; ArXiv Literature ({VERIFIED_PAPERS.length} Papers)</h2>
+        {/* Interactive Research Documents Viewer */}
+        <section className="rounded-lg border border-zinc-800 bg-zinc-900/50 p-5">
+          <div className="mb-4 flex items-center gap-2 text-sm font-semibold text-white">
+            <FileText className="h-4 w-4 text-red-500" /> Research Documents &amp; Methodology Viewer
+          </div>
+          <div className="grid gap-4 lg:grid-cols-12">
+            <div className="space-y-1.5 lg:col-span-3">
+              {(docsList?.documents || []).map((d) => (
+                <button
+                  key={d.id}
+                  type="button"
+                  onClick={() => setSelectedDocId(d.id)}
+                  className={`w-full rounded-md px-3 py-2 text-left text-xs font-medium transition-colors ${
+                    selectedDocId === d.id
+                      ? "border border-red-600/50 bg-red-600/15 text-white"
+                      : "border border-zinc-800 bg-zinc-950/60 text-zinc-400 hover:text-white"
+                  }`}
+                >
+                  {d.title}
+                </button>
+              ))}
+            </div>
+            <div className="rounded-md border border-zinc-800 bg-zinc-950 p-4 lg:col-span-9">
+              {docLoading ? (
+                <div className="text-xs text-zinc-500">Loading document...</div>
+              ) : docContent ? (
+                <pre className="max-h-[460px] overflow-auto whitespace-pre-wrap font-mono text-xs leading-relaxed text-zinc-300">
+                  {docContent.content}
+                </pre>
+              ) : (
+                <div className="text-xs text-zinc-500">Select a research document on the left to read its contents.</div>
+              )}
+            </div>
+          </div>
+        </section>
+
+        <section className="overflow-hidden rounded-lg border border-zinc-800 bg-zinc-900/50">
+          <div className="border-b border-zinc-800 px-5 py-4">
+            <h2 className="text-sm font-semibold text-white">Verified Peer-Reviewed &amp; ArXiv Literature ({VERIFIED_PAPERS.length} Papers)</h2>
           </div>
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs">
-              <thead className="border-b border-slate-800 text-slate-400">
+              <thead className="border-b border-zinc-800 text-zinc-400">
                 <tr>
                   <th className="px-4 py-3">Title &amp; Authors</th>
                   <th className="px-4 py-3">Year / Venue</th>
@@ -143,25 +208,25 @@ export function ResearchPage() {
                   <th className="px-4 py-3">Relevance to RoadSafe AI</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-800/70">
+              <tbody className="divide-y divide-zinc-800/70">
                 {VERIFIED_PAPERS.map((p) => (
                   <tr key={p.doi}>
                     <td className="px-4 py-3">
-                      <div className="font-medium text-slate-100">{p.title}</div>
-                      <div className="mt-0.5 text-[11px] text-slate-400">{p.authors}</div>
+                      <div className="font-medium text-white">{p.title}</div>
+                      <div className="mt-0.5 text-[11px] text-zinc-400">{p.authors}</div>
                     </td>
-                    <td className="px-4 py-3 text-slate-300">{p.year} &middot; {p.venue}</td>
+                    <td className="px-4 py-3 text-zinc-300">{p.year} &middot; {p.venue}</td>
                     <td className="px-4 py-3">
                       <a
                         href={`https://doi.org/${p.doi}`}
                         target="_blank"
                         rel="noreferrer"
-                        className="inline-flex items-center gap-1 text-teal-400 hover:underline"
+                        className="inline-flex items-center gap-1 text-red-400 hover:underline"
                       >
                         {p.doi} <ExternalLink className="h-3 w-3" />
                       </a>
                     </td>
-                    <td className="px-4 py-3 text-slate-300">{p.relevance}</td>
+                    <td className="px-4 py-3 text-zinc-300">{p.relevance}</td>
                   </tr>
                 ))}
               </tbody>

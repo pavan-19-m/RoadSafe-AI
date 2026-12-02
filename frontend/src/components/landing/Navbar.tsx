@@ -36,11 +36,17 @@ export function Navbar() {
         </Link>
 
         <nav className="hidden items-center gap-8 text-xs font-medium tracking-wide uppercase text-zinc-400 md:flex" aria-label="Landing navigation">
-          {links.map((l) => (
-            <a key={l.label} href={l.href} className="transition-colors hover:text-white focus:text-white focus:outline-none">
-              {l.label}
-            </a>
-          ))}
+          {links.map((l) =>
+            l.label === "Research" ? (
+              <Link key={l.label} to="/research" className="transition-colors hover:text-white focus:text-white focus:outline-none">
+                {l.label}
+              </Link>
+            ) : (
+              <a key={l.label} href={l.href} className="transition-colors hover:text-white focus:text-white focus:outline-none">
+                {l.label}
+              </a>
+            )
+          )}
         </nav>
 
         <div className="hidden items-center gap-3 md:flex">
