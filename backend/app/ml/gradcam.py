@@ -71,11 +71,14 @@ def run_gradcam_inference(
     pil_img: Image.Image,
     target_class: Optional[int] = None,
     class_names: List[str] = IMAGE_CLASSES,
+    target_layer: Optional[torch.nn.Module] = None,
+    target_layer_name: str = "conv4",
 ) -> dict:
     orig_w, orig_h = pil_img.size
     tensor = eval_transforms(pil_img).unsqueeze(0).requires_grad_(True)
+    layer = target_layer if target_layer is not None else model.conv4
 
-    cam_engine = GradCAM(model, model.conv4)
+    cam_engine = GradCAM(model, layer)
     try:
         cam, explained_idx, probs = cam_engine.compute(tensor, target_class=target_class)
     finally:
@@ -98,11 +101,11 @@ def run_gradcam_inference(
         "target_class_explained": class_names[explained_idx],
         "confidence": round(float(probs[pred_idx]), 4),
         "probabilities": {c: round(float(p), 4) for c, p in zip(class_names, probs)},
-        "target_layer": "conv4",
+        "target_layer": target_layer_name,
         "heatmap_png": _pil_to_png_bytes(heatmap_img),
         "overlay_png": _pil_to_png_bytes(overlay_img),
         "explanation": (
-            "Grad-CAM highlights spatial regions in convolutional layer `conv4` that positively influenced "
+            f"Grad-CAM highlights spatial regions in convolutional layer `{target_layer_name}` that positively influenced "
             f"the CNN score for '{class_names[explained_idx]}'. It is not causal proof."
         ),
     }

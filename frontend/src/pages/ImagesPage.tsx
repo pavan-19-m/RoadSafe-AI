@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Camera, Download, FlaskConical, Layers, Search } from "lucide-react";
+import { Camera, Download, FlaskConical, Info, Layers, Search } from "lucide-react";
 import { apiRequest, ApiError } from "../lib/api";
 import { useAuth } from "../lib/auth";
 import { ErrorAlert, PageHeader, StatCard, StatusBadge } from "../components/UiPrimitives";
@@ -12,25 +12,25 @@ interface ImageSample {
 }
 
 interface StructuredReport {
-  A_incident_overview: Record<string, unknown>;
-  B_what_is_visibly_happening: { observations: string[]; scope_note: string };
-  C_possible_contributing_factors: Array<{ factor: string; evidence: string; confidence: string; evidence_type: string }>;
-  D_vehicle_analysis: Record<string, unknown>;
-  E_occupant_and_people_analysis: Record<string, unknown>;
-  F_road_and_environment: Record<string, unknown>;
-  G_severity_analysis: Record<string, unknown>;
-  H_explanation: Record<string, string>;
-  I_summary: { observed_summary: string; hypotheses_and_unknowns: string };
+  A_incident_image_overview: Record<string, unknown>;
+  B_what_is_visibly_happening: Record<string, { text: string; tag: string }>;
+  C_vehicle_damage: { affected_vehicle: string; visible_damaged_area: string; damage_category: string; tag: string };
+  D_safety_indicators: { helmet_visibility_and_detection: string; seatbelt_visibility_and_detection: string; visible_safety_evidence: string };
+  E_possible_contributing_factors: Array<{ category: string; statement: string; tag: string }>;
+  F_unknown_or_unverifiable_information: Record<string, string>;
+  object_detections: Array<{ label: string; confidence: number; bbox: number[] }>;
 }
 
 interface ImageAnalysisRes {
   id: string;
   original_filename: string;
+  task_type: string;
   predicted_class: string;
   target_class_explained: string;
   confidence: number;
   probabilities: Record<string, number>;
   target_layer: string;
+  object_detections?: { counts?: Record<string, number>; detections?: Array<{ label: string; confidence: number }> };
   ground_truth_label?: string | null;
   is_correct?: boolean | null;
   structured_report?: StructuredReport;
@@ -44,14 +44,7 @@ interface BatchExperiment {
   total_selected: number;
   total_processed: number;
   failed_count: number;
-  metrics: {
-    has_ground_truth?: boolean;
-    accuracy?: number;
-    macro_precision?: number;
-    macro_recall?: number;
-    macro_f1?: number;
-    confusion_matrix?: number[][];
-  };
+  metrics: { has_ground_truth?: boolean; task_type?: string; accuracy?: number; macro_f1?: number; confusion_matrix?: number[][] };
   items: Array<{
     analysis_id: string;
     filename: string;
@@ -59,14 +52,27 @@ interface BatchExperiment {
     predicted_class: string;
     confidence: number;
     is_correct: boolean | null;
+    vehicles_detected?: number;
+    people_detected?: number;
   }>;
-  created_at: string;
+}
+
+interface VisionTaskInfo {
+  task_type: string;
+  name: string;
+  purpose: string;
+  dataset_source?: string;
+  labels?: string[];
+  version?: number | null;
+  metrics?: { accuracy?: number; macro_f1?: number; split_counts?: Record<string, number> } | null;
+  limitations: string;
 }
 
 export function ImagesPage() {
   const { user } = useAuth();
   const qc = useQueryClient();
-  const [tab, setTab] = useState<"single" | "batch">("single");
+  const [tab, setTab] = useState<"single" | "batch" | "models">("single");
+  const [taskType, setTaskType] = useState<"accident_scene" | "road_surface">("accident_scene");
   const [selectedSample, setSelectedSample] = useState<string>("");
   const [file, setFile] = useState<File | null>(null);
   const [batchFiles, setBatchFiles] = useState<FileList | null>(null);
@@ -79,8 +85,8 @@ export function ImagesPage() {
   const [running, setRunning] = useState(false);
 
   const { data: samplesData } = useQuery({
-    queryKey: ["image-samples"],
-    queryFn: () => apiRequest<{ samples: ImageSample[] }>("/images/samples"),
+    queryKey: ["image-samples", taskType],
+    queryFn: () => apiRequest<{ samples: ImageSample[] }>(`/images/samples?task_type=${taskType}`),
   });
 
   const { data: experiments } = useQuery({
@@ -88,12 +94,17 @@ export function ImagesPage() {
     queryFn: () => apiRequest<BatchExperiment[]>("/images/experiments"),
   });
 
+  const { data: modelsInfo } = useQuery({
+    queryKey: ["vision-models-info"],
+    queryFn: () => apiRequest<{ tasks: VisionTaskInfo[] }>("/images/models-info"),
+  });
+
   const handleAnalyze = async (e: React.FormEvent) => {
     e.preventDefault();
     setErr(null);
     setRunning(true);
     try {
-      const qs = new URLSearchParams();
+      const qs = new URLSearchParams({ task_type: taskType });
       if (!file && selectedSample !== "") qs.set("sample_id", selectedSample);
       if (targetClass !== "") qs.set("target_class", targetClass);
       const fd = new FormData();
@@ -103,7 +114,7 @@ export function ImagesPage() {
         body: file ? fd : undefined,
       });
       setResult(res);
-      await qc.invalidateQueries({ queryKey: ["image-analyses"] });
+      await qc.invalidateQueries({ queryKey: ["gallery-analyses"] });
     } catch (error) {
       setErr(error instanceof ApiError ? error.message : "Image analysis failed");
     } finally {
@@ -116,11 +127,16 @@ export function ImagesPage() {
     setRunning(true);
     try {
       const exp = await apiRequest<BatchExperiment>(
-        "/images/batch-analyze?use_heldout_test=true&name=Held-Out%2023-Image%20Experiment",
+        `/images/batch-analyze?use_heldout_test=true&task_type=${taskType}&name=${encodeURIComponent(
+          taskType === "accident_scene"
+            ? "Held-Out 24-Image Accident Scene Experiment"
+            : "Held-Out 23-Image Road Surface Experiment"
+        )}`,
         { method: "POST" }
       );
       setActiveExp(exp);
       await qc.invalidateQueries({ queryKey: ["image-experiments"] });
+      await qc.invalidateQueries({ queryKey: ["gallery-analyses"] });
     } catch (error) {
       setErr(error instanceof ApiError ? error.message : "Batch experiment failed");
     } finally {
@@ -137,7 +153,7 @@ export function ImagesPage() {
       const fd = new FormData();
       Array.from(batchFiles).forEach((f) => fd.append("files", f));
       const exp = await apiRequest<BatchExperiment>(
-        "/images/batch-analyze?name=Custom%20Batch%20Analysis",
+        `/images/batch-analyze?task_type=${taskType}&name=Custom%20Batch%20Analysis`,
         { method: "POST", body: fd }
       );
       setActiveExp(exp);
@@ -165,15 +181,15 @@ export function ImagesPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Road Hazard CNN, Structured Report &amp; Grad-CAM"
-        subtitle="Binary road surface hazard analysis (Plain vs Pothole) with 9-section structured report and 20+ image batch experiments."
+        title="Accident Image Analysis, Object Detection &amp; Grad-CAM"
+        subtitle="Separated vision pipelines: Accident Scene CNN (ResNet18), COCO Vehicle/Person Detector, and Road Surface CNN (Plain vs Pothole)."
         actions={
-          <div className="flex gap-2">
+          <div className="flex flex-wrap gap-2">
             <button
               type="button"
               onClick={() => setTab("single")}
               className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium ${
-                tab === "single" ? "bg-teal-600 text-white" : "border border-slate-700 text-slate-300"
+                tab === "single" ? "bg-[#E04F45] text-white" : "border border-[#253A4D] text-[#A7B1BA]"
               }`}
             >
               <Camera className="h-3.5 w-3.5" /> Single Image &amp; Report
@@ -182,10 +198,19 @@ export function ImagesPage() {
               type="button"
               onClick={() => setTab("batch")}
               className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium ${
-                tab === "batch" ? "bg-teal-600 text-white" : "border border-slate-700 text-slate-300"
+                tab === "batch" ? "bg-[#E04F45] text-white" : "border border-[#253A4D] text-[#A7B1BA]"
               }`}
             >
-              <Layers className="h-3.5 w-3.5" /> Batch Experiment (20+ Images)
+              <Layers className="h-3.5 w-3.5" /> 20+ Image Experiment
+            </button>
+            <button
+              type="button"
+              onClick={() => setTab("models")}
+              className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium ${
+                tab === "models" ? "bg-[#E04F45] text-white" : "border border-[#253A4D] text-[#A7B1BA]"
+              }`}
+            >
+              <Info className="h-3.5 w-3.5" /> Vision Model Registry
             </button>
           </div>
         }
@@ -193,15 +218,49 @@ export function ImagesPage() {
 
       {err && <ErrorAlert message={err} />}
 
+      {tab === "models" && (
+        <div className="grid gap-4 md:grid-cols-2">
+          {(modelsInfo?.tasks || []).map((t) => (
+            <div key={t.task_type} className="rs-card p-4 text-xs space-y-2">
+              <div className="flex items-center justify-between">
+                <span className="font-semibold text-[#F2F4F5]">{t.name}</span>
+                {t.version != null && <StatusBadge status={`v${t.version}`} />}
+              </div>
+              <p className="text-[#A7B1BA]">{t.purpose}</p>
+              {t.dataset_source && <div className="text-[#A7B1BA]">Dataset: <span className="text-[#F2F4F5]">{t.dataset_source}</span></div>}
+              {t.labels && <div className="text-[#A7B1BA]">Labels: <span className="font-mono text-[#F2F4F5]">{t.labels.join(", ")}</span></div>}
+              {t.metrics && (
+                <div className="rounded bg-[#101820] p-2 font-mono text-[11px] text-[#F2F4F5]">
+                  Test Acc: {((t.metrics.accuracy ?? 0) * 100).toFixed(2)}% | Macro-F1: {(t.metrics.macro_f1 ?? 0).toFixed(4)}
+                  {t.metrics.split_counts && ` | Split: ${t.metrics.split_counts.train}/${t.metrics.split_counts.val}/${t.metrics.split_counts.test}`}
+                </div>
+              )}
+              <div className="text-[11px] text-amber-300/90">Limitations: {t.limitations}</div>
+            </div>
+          ))}
+        </div>
+      )}
+
       {tab === "single" && (
         <>
           {(user?.role === "ADMIN" || user?.role === "ANALYST") && (
-            <form onSubmit={handleAnalyze} className="grid gap-3 rounded-xl border border-slate-800 bg-slate-900/70 p-4 sm:grid-cols-4">
+            <form onSubmit={handleAnalyze} className="rs-card grid gap-3 p-4 sm:grid-cols-5">
+              <select
+                value={taskType}
+                onChange={(e) => {
+                  setTaskType(e.target.value as "accident_scene" | "road_surface");
+                  setSelectedSample("");
+                }}
+                className="rounded-lg border border-[#253A4D] bg-[#101820] px-3 py-1.5 text-xs text-[#F2F4F5]"
+              >
+                <option value="accident_scene">Task: Accident Scene (ResNet18 + COCO)</option>
+                <option value="road_surface">Task: Road Surface (Plain vs Pothole)</option>
+              </select>
               <input
                 type="file"
                 accept="image/jpeg,image/png,image/webp"
                 onChange={(e) => setFile(e.target.files?.[0] || null)}
-                className="text-xs text-slate-300 file:mr-3 file:rounded-md file:border-0 file:bg-slate-800 file:px-3 file:py-1.5 file:text-xs file:text-teal-300"
+                className="text-xs text-[#A7B1BA] file:mr-2 file:rounded file:border-0 file:bg-[#101820] file:px-2.5 file:py-1.5 file:text-xs file:text-[#E04F45]"
               />
               <select
                 value={selectedSample}
@@ -209,7 +268,7 @@ export function ImagesPage() {
                   setSelectedSample(e.target.value);
                   setFile(null);
                 }}
-                className="rounded-lg border border-slate-700 bg-slate-950 px-3 py-1.5 text-xs text-slate-100"
+                className="rounded-lg border border-[#253A4D] bg-[#101820] px-3 py-1.5 text-xs text-[#F2F4F5]"
               >
                 <option value="">Or choose verified sample...</option>
                 {samplesData?.samples.map((s) => (
@@ -221,31 +280,34 @@ export function ImagesPage() {
               <select
                 value={targetClass}
                 onChange={(e) => setTargetClass(e.target.value)}
-                className="rounded-lg border border-slate-700 bg-slate-950 px-3 py-1.5 text-xs text-slate-100"
+                className="rounded-lg border border-[#253A4D] bg-[#101820] px-3 py-1.5 text-xs text-[#F2F4F5]"
               >
-                <option value="">Explain Predicted Class</option>
-                <option value="0">Force Class: Plain (0)</option>
-                <option value="1">Force Class: Pothole (1)</option>
+                <option value="">Grad-CAM: Predicted Class</option>
+                <option value="0">Force Class 0 ({taskType === "accident_scene" ? "Accident" : "Plain"})</option>
+                <option value="1">Force Class 1 ({taskType === "accident_scene" ? "Non_Accident" : "Pothole"})</option>
               </select>
               <button
                 type="submit"
                 disabled={running || (!file && selectedSample === "")}
-                className="inline-flex items-center justify-center gap-2 rounded-lg bg-teal-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-teal-500 disabled:opacity-50"
+                className="rs-btn-primary inline-flex items-center justify-center gap-2 px-3 py-1.5 text-xs disabled:opacity-50"
               >
                 <Camera className="h-3.5 w-3.5" />
-                {running ? "Analyzing..." : "Classify & Generate Report"}
+                {running ? "Analyzing..." : "Run Multi-Task Analysis"}
               </button>
             </form>
           )}
 
           {result && (
             <div className="space-y-6">
-              <div className="rounded-xl border border-slate-800 bg-slate-900/70 p-4 space-y-4">
+              <div className="rs-card p-4 space-y-4">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div>
-                    <div className="text-sm font-semibold text-slate-100">{result.original_filename}</div>
-                    <div className="text-xs text-slate-400">
-                      Confidence: {(result.confidence * 100).toFixed(2)}% &middot; Explained: {result.target_class_explained} &middot; Layer: {result.target_layer}
+                    <div className="text-sm font-semibold text-[#F2F4F5]">{result.original_filename}</div>
+                    <div className="text-xs text-[#A7B1BA]">
+                      Task: <strong className="text-[#F2F4F5]">{result.task_type}</strong> &middot; Model Confidence:{" "}
+                      <strong className="text-[#F2F4F5]">{(result.confidence * 100).toFixed(2)}%</strong> &middot; Grad-CAM Target:{" "}
+                      <strong className="text-[#F2F4F5]">{result.target_class_explained}</strong> &middot; Layer:{" "}
+                      <strong className="font-mono text-[#E04F45]">{result.target_layer}</strong>
                     </div>
                   </div>
                   <div className="flex items-center gap-2">
@@ -253,21 +315,23 @@ export function ImagesPage() {
                     <a
                       href={`/api/v1/images/analyses/${result.id}/gradcam?kind=overlay`}
                       download={`gradcam_overlay_${result.id}.png`}
-                      className="inline-flex items-center gap-1 rounded-lg border border-slate-700 px-2.5 py-1 text-xs text-slate-200 hover:bg-slate-800"
+                      className="inline-flex items-center gap-1 rounded-lg border border-[#253A4D] px-2.5 py-1 text-xs text-[#F2F4F5] hover:bg-[#1D3040]"
                     >
-                      <Download className="h-3.5 w-3.5" /> Download Overlay
+                      <Download className="h-3.5 w-3.5" /> Overlay PNG
                     </a>
                   </div>
                 </div>
 
-                <div className="grid gap-4 sm:grid-cols-3">
-                  {(["original", "heatmap", "overlay"] as const).map((kind) => (
-                    <div key={kind} className="rounded-lg border border-slate-800 bg-slate-950 p-2">
-                      <div className="mb-1.5 text-xs font-medium capitalize text-slate-400">{kind}</div>
+                <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                  {(["original", "annotated", "heatmap", "overlay"] as const).map((kind) => (
+                    <div key={kind} className="rounded-lg border border-[#253A4D] bg-[#101820] p-2">
+                      <div className="mb-1.5 text-[11px] font-medium uppercase tracking-wider text-[#A7B1BA]">
+                        {kind === "annotated" ? "COCO Object Detection" : `Grad-CAM ${kind}`}
+                      </div>
                       <img
                         src={`/api/v1/images/analyses/${result.id}/gradcam?kind=${kind}`}
-                        alt={`Grad-CAM ${kind}`}
-                        className="h-52 w-full rounded object-contain"
+                        alt={`${result.original_filename} ${kind}`}
+                        className="h-48 w-full rounded object-contain"
                       />
                     </div>
                   ))}
@@ -275,50 +339,65 @@ export function ImagesPage() {
               </div>
 
               {result.structured_report && (
-                <div className="rounded-xl border border-slate-800 bg-slate-900/70 p-5 space-y-4 text-xs">
-                  <h2 className="text-base font-semibold text-slate-100">Structured Accident Image Analysis Report</h2>
+                <div className="rs-card p-5 space-y-4 text-xs">
+                  <h2 className="text-base font-semibold text-[#F2F4F5]">
+                    Evidence-Based Accident Investigation Report (A--F)
+                  </h2>
                   <div className="grid gap-4 md:grid-cols-2">
-                    <div className="rounded-lg border border-slate-800 bg-slate-950/60 p-3">
-                      <div className="font-semibold text-teal-300">B. What Is Visibly Happening</div>
-                      <ul className="mt-2 list-disc pl-4 space-y-1 text-slate-300">
-                        {result.structured_report.B_what_is_visibly_happening.observations.map((o, i) => (
-                          <li key={i}>{o}</li>
-                        ))}
-                      </ul>
-                      <p className="mt-2 text-[11px] text-slate-500">
-                        {result.structured_report.B_what_is_visibly_happening.scope_note}
-                      </p>
-                    </div>
-                    <div className="rounded-lg border border-slate-800 bg-slate-950/60 p-3">
-                      <div className="font-semibold text-teal-300">C. Possible Contributing Factors</div>
-                      <div className="mt-2 space-y-2">
-                        {result.structured_report.C_possible_contributing_factors.map((f, i) => (
-                          <div key={i} className="rounded border border-slate-800 p-2">
-                            <div className="flex items-center justify-between">
-                              <span className="font-medium text-slate-200">{f.factor}</span>
-                              <StatusBadge status={f.evidence_type} />
-                            </div>
-                            <div className="mt-1 text-slate-400">{f.evidence} ({f.confidence})</div>
+                    <div className="rounded-lg border border-[#253A4D] bg-[#101820] p-3.5 space-y-2">
+                      <div className="font-mono text-[10px] uppercase tracking-wider text-[#E04F45]">
+                        B. What Is Visibly Happening
+                      </div>
+                      {Object.entries(result.structured_report.B_what_is_visibly_happening).map(([k, v]) => (
+                        <div key={k} className="flex items-start justify-between gap-2 border-b border-[#253A4D]/50 pb-1.5">
+                          <div>
+                            <span className="capitalize text-[#A7B1BA]">{k.replace(/_/g, " ")}: </span>
+                            <span className="text-[#F2F4F5]">{v.text}</span>
                           </div>
-                        ))}
+                          <StatusBadge status={v.tag} />
+                        </div>
+                      ))}
+                    </div>
+
+                    <div className="rounded-lg border border-[#253A4D] bg-[#101820] p-3.5 space-y-2">
+                      <div className="font-mono text-[10px] uppercase tracking-wider text-[#E04F45]">
+                        C. Vehicle Damage &amp; D. Safety Indicators
+                      </div>
+                      <div className="text-[#A7B1BA]">Affected Vehicle: <span className="text-[#F2F4F5]">{result.structured_report.C_vehicle_damage.affected_vehicle}</span></div>
+                      <div className="text-[#A7B1BA]">Damaged Area: <span className="text-[#F2F4F5]">{result.structured_report.C_vehicle_damage.visible_damaged_area}</span></div>
+                      <div className="text-[#A7B1BA]">Damage Category: <span className="text-[#F2F4F5]">{result.structured_report.C_vehicle_damage.damage_category}</span></div>
+                      <div className="border-t border-[#253A4D]/60 pt-2 text-[#A7B1BA]">
+                        Helmet Detection: <span className="text-amber-300">{result.structured_report.D_safety_indicators.helmet_visibility_and_detection}</span>
+                      </div>
+                      <div className="text-[#A7B1BA]">
+                        Seatbelt Detection: <span className="text-amber-300">{result.structured_report.D_safety_indicators.seatbelt_visibility_and_detection}</span>
                       </div>
                     </div>
-                    <div className="rounded-lg border border-slate-800 bg-slate-950/60 p-3">
-                      <div className="font-semibold text-teal-300">D. Vehicle Analysis &amp; F. Road Environment</div>
-                      <div className="mt-2 space-y-1 text-slate-300">
-                        <div>Vehicles: {String(result.structured_report.D_vehicle_analysis.vehicles_detected)}</div>
-                        <div>Road Surface: {String(result.structured_report.F_road_and_environment.road_surface)}</div>
-                        <div>Weather: {String(result.structured_report.F_road_and_environment.weather_indicators)}</div>
+
+                    <div className="rounded-lg border border-[#253A4D] bg-[#101820] p-3.5 space-y-1.5">
+                      <div className="font-mono text-[10px] uppercase tracking-wider text-[#E04F45]">
+                        E. Possible Contributing Factors
                       </div>
+                      {result.structured_report.E_possible_contributing_factors.map((f, i) => (
+                        <div key={i} className="flex items-center justify-between gap-2">
+                          <span className="text-[#A7B1BA]">
+                            <strong className="text-[#F2F4F5]">{f.category}:</strong> {f.statement}
+                          </span>
+                          <StatusBadge status={f.tag} />
+                        </div>
+                      ))}
                     </div>
-                    <div className="rounded-lg border border-slate-800 bg-slate-950/60 p-3">
-                      <div className="font-semibold text-teal-300">E. Occupant Analysis &amp; I. Summary</div>
-                      <div className="mt-2 space-y-1 text-slate-300">
-                        <div>Visible People: {String(result.structured_report.E_occupant_and_people_analysis.visible_people_count)}</div>
-                        <div>Injury Status: {String(result.structured_report.E_occupant_and_people_analysis.injury_indicators)}</div>
-                        <div className="text-amber-300/90">{String(result.structured_report.E_occupant_and_people_analysis.safety_notice)}</div>
-                        <div className="pt-1 text-slate-200">{result.structured_report.I_summary.observed_summary}</div>
+
+                    <div className="rounded-lg border border-[#253A4D] bg-[#101820] p-3.5 space-y-1.5">
+                      <div className="font-mono text-[10px] uppercase tracking-wider text-[#E04F45]">
+                        F. Unknown or Unverifiable Information
                       </div>
+                      {Object.entries(result.structured_report.F_unknown_or_unverifiable_information).map(([k, v]) => (
+                        <div key={k} className="text-[#A7B1BA]">
+                          <span className="capitalize text-[#F2F4F5]">{k.replace(/_/g, " ")}: </span>
+                          {v}
+                        </div>
+                      ))}
                     </div>
                   </div>
                 </div>
@@ -331,43 +410,35 @@ export function ImagesPage() {
       {tab === "batch" && (
         <div className="space-y-6">
           {(user?.role === "ADMIN" || user?.role === "ANALYST") && (
-            <div className="grid gap-4 rounded-xl border border-slate-800 bg-slate-900/70 p-4 md:grid-cols-2">
-              <div className="flex flex-col justify-between gap-3">
-                <div>
-                  <div className="text-sm font-semibold text-slate-100">Held-Out Test Split Experiment (23 Images)</div>
-                  <p className="mt-1 text-xs text-slate-400">
-                    Runs RoadHazardCNN + Grad-CAM on all 23 unseen held-out test images and computes real evaluation metrics.
-                  </p>
-                </div>
-                <button
-                  type="button"
-                  disabled={running}
-                  onClick={handleRunHeldOutBatch}
-                  className="inline-flex w-fit items-center gap-2 rounded-lg bg-teal-600 px-4 py-2 text-xs font-semibold text-white hover:bg-teal-500 disabled:opacity-50"
-                >
-                  <FlaskConical className="h-3.5 w-3.5" />
-                  {running ? "Running Batch..." : "Run 23-Image Held-Out Experiment"}
-                </button>
-              </div>
-              <form onSubmit={handleBatchUpload} className="flex flex-col justify-between gap-3 border-t border-slate-800 pt-3 md:border-t-0 md:border-l md:pl-4 md:pt-0">
-                <div>
-                  <div className="text-sm font-semibold text-slate-100">Custom Multi-Image Batch Upload</div>
-                  <p className="mt-1 text-xs text-slate-400">Select multiple JPG/PNG/WEBP files for batch Grad-CAM processing.</p>
-                </div>
+            <div className="rs-card grid gap-4 p-4 md:grid-cols-2">
+              <div className="space-y-3">
+                <div className="text-sm font-semibold text-[#F2F4F5]">Run Held-Out Test Split Experiment (20+ Images)</div>
                 <div className="flex flex-wrap items-center gap-2">
-                  <input
-                    type="file"
-                    multiple
-                    accept="image/jpeg,image/png,image/webp"
-                    onChange={(e) => setBatchFiles(e.target.files)}
-                    className="text-xs text-slate-300"
-                  />
-                  <button
-                    type="submit"
-                    disabled={running || !batchFiles}
-                    className="rounded-lg border border-slate-700 px-3 py-1.5 text-xs font-medium text-slate-200 hover:bg-slate-800 disabled:opacity-50"
+                  <select
+                    value={taskType}
+                    onChange={(e) => setTaskType(e.target.value as "accident_scene" | "road_surface")}
+                    className="rounded-lg border border-[#253A4D] bg-[#101820] px-3 py-1.5 text-xs text-[#F2F4F5]"
                   >
-                    Upload &amp; Analyze Batch
+                    <option value="accident_scene">Accident Scene Held-Out (24 Images)</option>
+                    <option value="road_surface">Road Surface Held-Out (23 Images)</option>
+                  </select>
+                  <button
+                    type="button"
+                    disabled={running}
+                    onClick={handleRunHeldOutBatch}
+                    className="rs-btn-primary inline-flex items-center gap-2 px-4 py-2 text-xs disabled:opacity-50"
+                  >
+                    <FlaskConical className="h-3.5 w-3.5" />
+                    {running ? "Processing Batch..." : "Run Held-Out Experiment"}
+                  </button>
+                </div>
+              </div>
+              <form onSubmit={handleBatchUpload} className="flex flex-col justify-between gap-3 border-t border-[#253A4D] pt-3 md:border-t-0 md:border-l md:pl-4 md:pt-0">
+                <div className="text-sm font-semibold text-[#F2F4F5]">Custom Multi-Image Batch Upload</div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <input type="file" multiple accept="image/jpeg,image/png,image/webp" onChange={(e) => setBatchFiles(e.target.files)} className="text-xs text-[#A7B1BA]" />
+                  <button type="submit" disabled={running || !batchFiles} className="rounded-lg border border-[#253A4D] px-3 py-1.5 text-xs text-[#F2F4F5] hover:bg-[#1D3040] disabled:opacity-50">
+                    Upload &amp; Analyze
                   </button>
                 </div>
               </form>
@@ -378,28 +449,20 @@ export function ImagesPage() {
             <div className="space-y-4">
               <div className="grid gap-4 sm:grid-cols-4">
                 <StatCard label="Images Processed" value={`${shownExp.total_processed} / ${shownExp.total_selected}`} hint={shownExp.dataset_source} />
-                <StatCard label="Test Accuracy" value={shownExp.metrics.accuracy != null ? `${(shownExp.metrics.accuracy * 100).toFixed(1)}%` : "N/A"} hint={`CNN v${shownExp.model_version}`} />
+                <StatCard label="Test Accuracy" value={shownExp.metrics.accuracy != null ? `${(shownExp.metrics.accuracy * 100).toFixed(1)}%` : "N/A"} hint={`Model v${shownExp.model_version}`} />
                 <StatCard label="Macro-F1" value={shownExp.metrics.macro_f1 != null ? shownExp.metrics.macro_f1.toFixed(4) : "N/A"} />
                 <StatCard label="Failed Images" value={shownExp.failed_count} />
               </div>
 
-              <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-800 bg-slate-900/70 p-3">
+              <div className="rs-card flex flex-wrap items-center justify-between gap-3 p-3">
                 <div className="flex items-center gap-2">
-                  <Search className="h-4 w-4 text-slate-400" />
-                  <input
-                    type="text"
-                    placeholder="Search filename..."
-                    value={searchQ}
-                    onChange={(e) => setSearchQ(e.target.value)}
-                    className="rounded border border-slate-700 bg-slate-950 px-2.5 py-1 text-xs text-slate-200"
-                  />
+                  <Search className="h-4 w-4 text-[#A7B1BA]" />
+                  <input type="text" placeholder="Search filename..." value={searchQ} onChange={(e) => setSearchQ(e.target.value)} className="rounded border border-[#253A4D] bg-[#101820] px-2.5 py-1 text-xs text-[#F2F4F5]" />
                 </div>
-                <select
-                  value={filterCls}
-                  onChange={(e) => setFilterCls(e.target.value)}
-                  className="rounded border border-slate-700 bg-slate-950 px-2.5 py-1 text-xs text-slate-200"
-                >
+                <select value={filterCls} onChange={(e) => setFilterCls(e.target.value)} className="rounded border border-[#253A4D] bg-[#101820] px-2.5 py-1 text-xs text-[#F2F4F5]">
                   <option value="ALL">All Predicted Classes</option>
+                  <option value="ACCIDENT">Accident</option>
+                  <option value="NON_ACCIDENT">Non_Accident</option>
                   <option value="PLAIN">Plain</option>
                   <option value="POTHOLE">Pothole</option>
                 </select>
@@ -407,25 +470,22 @@ export function ImagesPage() {
 
               <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
                 {filteredItems.map((it) => (
-                  <div
-                    key={it.analysis_id}
-                    onClick={() => openExperimentItem(it.analysis_id)}
-                    className="cursor-pointer rounded-xl border border-slate-800 bg-slate-900/70 p-3 hover:border-teal-500/40"
-                  >
-                    <img
-                      src={`/api/v1/images/analyses/${it.analysis_id}/gradcam?kind=overlay`}
-                      alt={it.filename}
-                      className="h-36 w-full rounded bg-slate-950 object-contain"
-                    />
-                    <div className="mt-2 truncate text-xs font-medium text-slate-200">{it.filename}</div>
+                  <div key={it.analysis_id} onClick={() => openExperimentItem(it.analysis_id)} className="rs-card cursor-pointer p-3 hover:border-[#E04F45]/50">
+                    <img src={`/api/v1/images/analyses/${it.analysis_id}/gradcam?kind=overlay`} alt={it.filename} className="h-36 w-full rounded bg-[#101820] object-contain" />
+                    <div className="mt-2 truncate text-xs font-medium text-[#F2F4F5]">{it.filename}</div>
                     <div className="mt-1 flex items-center justify-between text-[11px]">
                       <StatusBadge status={it.predicted_class} />
-                      <span className="text-slate-400">{(it.confidence * 100).toFixed(1)}%</span>
+                      <span className="text-[#A7B1BA]">{(it.confidence * 100).toFixed(1)}%</span>
                     </div>
+                    {it.vehicles_detected != null && (
+                      <div className="mt-1 text-[11px] text-[#A7B1BA]">
+                        Vehicles: {it.vehicles_detected} &middot; People: {it.people_detected ?? 0}
+                      </div>
+                    )}
                     {it.ground_truth && (
-                      <div className="mt-1 text-[11px] text-slate-400">
+                      <div className="mt-1 text-[11px] text-[#A7B1BA]">
                         True: {it.ground_truth} &middot;{" "}
-                        <span className={it.is_correct ? "text-emerald-400" : "text-rose-400"}>
+                        <span className={it.is_correct ? "text-emerald-400" : "text-[#E04F45]"}>
                           {it.is_correct ? "Correct" : "Incorrect"}
                         </span>
                       </div>

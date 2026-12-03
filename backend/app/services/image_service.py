@@ -1,4 +1,4 @@
-"""Road Hazard CNN training, sample listing, Grad-CAM inference, and 20+ image batch experiment service."""
+"""Multi-task Vision Service: AccidentSceneCNN (ResNet18), RoadHazardCNN (Plain/Pothole), COCO FasterRCNN, & Grad-CAM."""
 
 import io
 import os
@@ -11,6 +11,13 @@ from sqlalchemy.orm import Session
 from ..core.exceptions import AppError, NotFoundError
 from ..core.metrics import PREDICTIONS_TOTAL
 from ..db.models import BatchImageExperiment, ImageAnalysis, ModelRecord
+from ..ml.accident_cnn import (
+    ACCIDENT_CLASSES,
+    build_accident_resnet18,
+    collect_accident_images,
+    get_accident_image_splits,
+    train_accident_scene_cnn,
+)
 from ..ml.evaluator import evaluate_predictions
 from ..ml.gradcam import run_gradcam_inference
 from ..ml.image_cnn import (
@@ -20,12 +27,16 @@ from ..ml.image_cnn import (
     get_image_splits,
     train_road_hazard_cnn,
 )
+from ..ml.object_detector import detect_road_objects
 from ..security.upload_security import sanitize_filename, validate_image_upload
 from ..storage.factory import get_storage
 from .audit_service import log_audit_event
 
 DEFAULT_IMAGE_ROOT = os.path.abspath(
     os.path.join(os.path.dirname(__file__), "..", "..", "..", "data", "images", "train")
+)
+DEFAULT_ACCIDENT_ROOT = os.path.abspath(
+    os.path.join(os.path.dirname(__file__), "..", "..", "..", "data", "accident_scene_images")
 )
 
 
@@ -64,6 +75,41 @@ def train_and_register_cnn(db: Session, user_id: Optional[str] = None, epochs: i
     return rec
 
 
+def train_and_register_accident_cnn(db: Session, user_id: Optional[str] = None, epochs: int = 8) -> ModelRecord:
+    if not os.path.isdir(DEFAULT_ACCIDENT_ROOT):
+        raise NotFoundError("Accident scene image directory not found")
+
+    res = train_accident_scene_cnn(DEFAULT_ACCIDENT_ROOT, epochs=epochs)
+    latest = (
+        db.query(ModelRecord)
+        .filter(ModelRecord.model_type == "accident_scene_cnn")
+        .order_by(ModelRecord.version.desc())
+        .first()
+    )
+    next_ver = (latest.version + 1) if latest else 1
+    art_key = f"artifacts/models/accident_scene_cnn_v{next_ver}_{uuid.uuid4().hex[:8]}.pt"
+    get_storage().put_bytes(art_key, res["artifact_bytes"])
+
+    rec = ModelRecord(
+        name="Accident Scene CNN (ResNet18)",
+        model_type="accident_scene_cnn",
+        architecture="ResNet18 Transfer Learning (target_layer=layer4[-1])",
+        version=next_ver,
+        feature_names=ACCIDENT_CLASSES,
+        artifact_path=art_key,
+        configuration={"epochs": epochs, "input_size": [224, 224], "classes": ACCIDENT_CLASSES},
+        metrics=res["metrics"],
+        random_seed=42,
+        training_duration_sec=res["duration_sec"],
+        notes="Traffic Accident vs Non_Accident scene classification (hiennguyen9874/traffic-accident-detection), 70/10/20 split.",
+        status="ACTIVE",
+    )
+    db.add(rec)
+    db.commit()
+    db.refresh(rec)
+    return rec
+
+
 def load_active_cnn(db: Session) -> tuple[RoadHazardCNN, ModelRecord]:
     rec = (
         db.query(ModelRecord)
@@ -81,15 +127,42 @@ def load_active_cnn(db: Session) -> tuple[RoadHazardCNN, ModelRecord]:
     return model, rec
 
 
-def list_sample_road_images() -> List[dict]:
-    if not os.path.isdir(DEFAULT_IMAGE_ROOT):
+def load_active_accident_cnn(db: Session) -> tuple[torch.nn.Module, ModelRecord]:
+    rec = (
+        db.query(ModelRecord)
+        .filter(ModelRecord.model_type == "accident_scene_cnn", ModelRecord.status == "ACTIVE")
+        .order_by(ModelRecord.version.desc())
+        .first()
+    )
+    if not rec:
+        raise NotFoundError("No trained Accident Scene CNN model found in registry")
+    raw = get_storage().get_bytes(rec.artifact_path)
+    ckpt = torch.load(io.BytesIO(raw), map_location="cpu", weights_only=True)
+    model = build_accident_resnet18(num_classes=len(ACCIDENT_CLASSES), pretrained=False)
+    model.load_state_dict(ckpt["state_dict"])
+    model.eval()
+    return model, rec
+
+
+def list_sample_road_images(task_type: str = "accident_scene") -> List[dict]:
+    if task_type == "road_surface":
+        if not os.path.isdir(DEFAULT_IMAGE_ROOT):
+            return []
+        samples = collect_road_images(DEFAULT_IMAGE_ROOT)
+        c0 = [(i, p, lbl) for i, (p, lbl) in enumerate(samples) if lbl == 0][:5]
+        c1 = [(i, p, lbl) for i, (p, lbl) in enumerate(samples) if lbl == 1][:5]
+        return [
+            {"sample_id": idx, "filename": os.path.basename(path), "true_label": IMAGE_CLASSES[lbl]}
+            for idx, path, lbl in c0 + c1
+        ]
+    if not os.path.isdir(DEFAULT_ACCIDENT_ROOT):
         return []
-    samples = collect_road_images(DEFAULT_IMAGE_ROOT)
-    plain = [(i, p, lbl) for i, (p, lbl) in enumerate(samples) if lbl == 0][:5]
-    pothole = [(i, p, lbl) for i, (p, lbl) in enumerate(samples) if lbl == 1][:5]
+    samples = collect_accident_images(DEFAULT_ACCIDENT_ROOT)
+    c0 = [(i, p, lbl) for i, (p, lbl) in enumerate(samples) if lbl == 0][:5]
+    c1 = [(i, p, lbl) for i, (p, lbl) in enumerate(samples) if lbl == 1][:5]
     return [
-        {"sample_id": idx, "filename": os.path.basename(path), "true_label": IMAGE_CLASSES[lbl]}
-        for idx, path, lbl in plain + pothole
+        {"sample_id": idx, "filename": os.path.basename(path), "true_label": ACCIDENT_CLASSES[lbl]}
+        for idx, path, lbl in c0 + c1
     ]
 
 
@@ -98,14 +171,44 @@ def analyze_road_image_bytes(
     user_id: Optional[str],
     filename: str,
     content: bytes,
+    task_type: str = "accident_scene",
     target_class: Optional[int] = None,
     ground_truth_label: Optional[str] = None,
     experiment_id: Optional[str] = None,
-    preloaded: Optional[tuple[RoadHazardCNN, ModelRecord]] = None,
+    preloaded: Optional[tuple[torch.nn.Module, ModelRecord]] = None,
+    run_detector: bool = True,
 ) -> ImageAnalysis:
     rgb = validate_image_upload(filename, content)
-    model, rec = preloaded if preloaded else load_active_cnn(db)
-    gcam = run_gradcam_inference(model, rgb, target_class=target_class, class_names=IMAGE_CLASSES)
+
+    if task_type == "road_surface":
+        model, rec = preloaded if preloaded else load_active_cnn(db)
+        gcam = run_gradcam_inference(
+            model,
+            rgb,
+            target_class=target_class,
+            class_names=IMAGE_CLASSES,
+            target_layer=model.conv4,
+            target_layer_name="conv4",
+        )
+    else:
+        model, rec = preloaded if preloaded else load_active_accident_cnn(db)
+        gcam = run_gradcam_inference(
+            model,
+            rgb,
+            target_class=target_class,
+            class_names=ACCIDENT_CLASSES,
+            target_layer=model.layer4[-1],
+            target_layer_name="layer4[-1]",
+        )
+
+    det_payload = {}
+    ann_key = None
+    if run_detector:
+        det = detect_road_objects(rgb)
+        det_payload = {k: v for k, v in det.items() if k != "annotated_png"}
+        uid_ann = uuid.uuid4().hex[:12]
+        ann_key = f"images/annotated/{uid_ann}_detected.png"
+        get_storage().put_bytes(ann_key, det["annotated_png"], content_type="image/png")
 
     storage = get_storage()
     uid = uuid.uuid4().hex[:12]
@@ -135,6 +238,9 @@ def analyze_road_image_bytes(
         gradcam_heatmap_path=hm_key,
         gradcam_overlay_path=ov_key,
         target_layer=gcam["target_layer"],
+        task_type=task_type,
+        object_detections=det_payload,
+        annotated_image_path=ann_key,
         ground_truth_label=ground_truth_label,
         is_correct=is_correct,
         experiment_id=experiment_id,
@@ -143,7 +249,7 @@ def analyze_road_image_bytes(
     db.add(row)
     db.commit()
     db.refresh(row)
-    PREDICTIONS_TOTAL.labels(kind="image_cnn").inc()
+    PREDICTIONS_TOTAL.labels(kind=task_type).inc()
     return row
 
 
@@ -151,19 +257,30 @@ def run_batch_image_experiment(
     db: Session,
     user_id: Optional[str],
     name: str,
+    task_type: str = "accident_scene",
     uploaded_items: Optional[List[Tuple[str, bytes]]] = None,
     use_heldout_test: bool = False,
 ) -> BatchImageExperiment:
-    model, rec = load_active_cnn(db)
-    exp_id = str(uuid.uuid4())
+    if task_type == "road_surface":
+        model, rec = load_active_cnn(db)
+        class_list = IMAGE_CLASSES
+    else:
+        model, rec = load_active_accident_cnn(db)
+        class_list = ACCIDENT_CLASSES
 
+    exp_id = str(uuid.uuid4())
     items_to_run: List[Tuple[str, bytes, Optional[str]]] = []
+
     if use_heldout_test:
-        _, _, test_s = get_image_splits(DEFAULT_IMAGE_ROOT, random_seed=42)
+        if task_type == "road_surface":
+            _, _, test_s = get_image_splits(DEFAULT_IMAGE_ROOT, random_seed=42)
+            dataset_source = "Held-Out Road Surface Test Split (data/images/train, 20% stratified)"
+        else:
+            _, _, test_s = get_accident_image_splits(DEFAULT_ACCIDENT_ROOT, random_seed=42)
+            dataset_source = "Held-Out Accident Scene Test Split (hiennguyen9874/traffic-accident-detection, 20% stratified)"
         for path, lbl_idx in test_s:
             with open(path, "rb") as f:
-                items_to_run.append((os.path.basename(path), f.read(), IMAGE_CLASSES[lbl_idx]))
-        dataset_source = "Held-Out Test Split (data/images/train, 20% stratified split)"
+                items_to_run.append((os.path.basename(path), f.read(), class_list[lbl_idx]))
     elif uploaded_items:
         items_to_run = [(fn, data, None) for fn, data in uploaded_items]
         dataset_source = "User Batch Upload"
@@ -182,9 +299,11 @@ def run_batch_image_experiment(
                 user_id=user_id,
                 filename=fn,
                 content=raw_bytes,
+                task_type=task_type,
                 ground_truth_label=gt_label,
                 experiment_id=exp_id,
                 preloaded=(model, rec),
+                run_detector=True,
             )
             processed_items.append({
                 "analysis_id": row.id,
@@ -193,16 +312,18 @@ def run_batch_image_experiment(
                 "predicted_class": row.predicted_class,
                 "confidence": row.confidence,
                 "is_correct": row.is_correct,
+                "vehicles_detected": (row.object_detections or {}).get("counts", {}).get("vehicles_total", 0),
+                "people_detected": (row.object_detections or {}).get("counts", {}).get("people", 0),
             })
             if gt_label is not None:
-                y_true.append(IMAGE_CLASSES.index(gt_label))
-                y_pred.append(IMAGE_CLASSES.index(row.predicted_class))
+                y_true.append(class_list.index(gt_label))
+                y_pred.append(class_list.index(row.predicted_class))
         except Exception:
             failed_count += 1
 
-    metrics: dict = {"has_ground_truth": len(y_true) > 0}
+    metrics: dict = {"has_ground_truth": len(y_true) > 0, "task_type": task_type}
     if y_true:
-        metrics.update(evaluate_predictions(np.array(y_true), np.array(y_pred), class_names=IMAGE_CLASSES))
+        metrics.update(evaluate_predictions(np.array(y_true), np.array(y_pred), class_names=class_list))
 
     exp = BatchImageExperiment(
         id=exp_id,
@@ -226,6 +347,6 @@ def run_batch_image_experiment(
         "batch_image_experiment",
         user_id=user_id,
         resource_id=exp.id,
-        details={"total_processed": exp.total_processed},
+        details={"total_processed": exp.total_processed, "task_type": task_type},
     )
     return exp

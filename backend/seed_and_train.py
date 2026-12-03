@@ -2,17 +2,43 @@
 
 import os
 import json
+import sqlite3
 from backend.app.db.base import Base
 from backend.app.db.models import Dataset, ModelRecord, TrainingJob, User
 from backend.app.db.session import SessionLocal, engine
 from backend.app.main import bootstrap_default_users
 from backend.app.services.dataset_service import ingest_dataset_bytes
-from backend.app.services.image_service import train_and_register_cnn
+from backend.app.services.image_service import (
+    run_batch_image_experiment,
+    train_and_register_accident_cnn,
+    train_and_register_cnn,
+)
 from backend.app.services.report_service import generate_evaluation_report
 from backend.app.services.training_service import execute_training_job
 
 
+def _migrate_sqlite_columns() -> None:
+    db_file = os.path.abspath("data/roadsafe_v2.db")
+    if not os.path.exists(db_file):
+        return
+    conn = sqlite3.connect(db_file)
+    cols = [r[1] for r in conn.execute("PRAGMA table_info(image_analyses)").fetchall()]
+    for col, ddl in [
+        ("ground_truth_label", "TEXT"),
+        ("is_correct", "INTEGER"),
+        ("experiment_id", "TEXT"),
+        ("task_type", "TEXT NOT NULL DEFAULT 'road_surface'"),
+        ("object_detections", "TEXT NOT NULL DEFAULT '{}'"),
+        ("annotated_image_path", "TEXT"),
+    ]:
+        if cols and col not in cols:
+            conn.execute(f"ALTER TABLE image_analyses ADD COLUMN {col} {ddl}")
+    conn.commit()
+    conn.close()
+
+
 def main() -> None:
+    _migrate_sqlite_columns()
     Base.metadata.create_all(bind=engine)
     bootstrap_default_users()
 
@@ -85,11 +111,24 @@ def main() -> None:
         # Train Road Hazard CNN if not registered
         existing_cnn = db.query(ModelRecord).filter(ModelRecord.model_type == "road_hazard_cnn").count()
         if existing_cnn == 0:
-            print("[*] Training Road Hazard CNN (70/15/15 split, 10 epochs)...")
+            print("[*] Training Road Hazard CNN (70/10/20 split, 10 epochs)...")
             cnn_rec = train_and_register_cnn(db, user_id=admin.id, epochs=10)
             print(f"[+] Registered CNN: v{cnn_rec.version}, metrics={json.dumps(cnn_rec.metrics)}")
         else:
             print("[=] Road Hazard CNN already registered.")
+
+        # Train Accident Scene CNN (ResNet18) if not registered
+        existing_acc_cnn = db.query(ModelRecord).filter(ModelRecord.model_type == "accident_scene_cnn").count()
+        if existing_acc_cnn == 0:
+            print("[*] Training Accident Scene CNN (ResNet18, 70/10/20 split, 6 epochs)...")
+            acc_rec = train_and_register_accident_cnn(db, user_id=admin.id, epochs=6)
+            print(f"[+] Registered Accident Scene CNN: v{acc_rec.version}, metrics={json.dumps(acc_rec.metrics)}")
+            exp = run_batch_image_experiment(
+                db, admin.id, name="Held-Out 24-Image Accident Scene Experiment", task_type="accident_scene", use_heldout_test=True
+            )
+            print(f"[+] Completed 24-image Accident Scene batch: {exp.total_processed}/{exp.total_selected}, metrics={json.dumps(exp.metrics)}")
+        else:
+            print("[=] Accident Scene CNN already registered.")
 
         # Generate initial evaluation report
         rep = generate_evaluation_report(

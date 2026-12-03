@@ -44,3 +44,12 @@ The following post-outcome or casualty-specific columns are **strictly excluded*
 ## 3. Legacy Synthetic Dataset Removal
 
 The previously present `data/indian_roads_dataset.csv` had no verifiable publisher/license and exhibited near-zero feature-target mutual information (`max MI = 0.0106`). It has been excluded from research training and evaluation.
+
+---
+
+## 4. Traffic Accident Scene Dataset (`data/accident_scene_images/`)
+- **Source:** HuggingFace `hiennguyen9874/traffic-accident-detection` (120 balanced samples downloaded: `60` `Accident` with `is_accident=True`, `60` `Non_Accident` with `is_accident=False`).
+- **Split:** Stratified 70% Train (`84`) / 10% Validation (`12`) / 20% Held-Out Test (`24`).
+- **Model:** `AccidentSceneCNN` (ResNet18 transfer learning, Grad-CAM on `layer4[-1]`).
+- **Object Detection:** `FasterRCNN-MobileNetV3-Large-320-FPN` pretrained on COCO 2017 (detects `car`, `motorcycle`, `bus`, `truck`, `bicycle`, `person`, `traffic light`, `stop sign`).
+- **Explicit Unsupported Tasks:** Helmet detection, seatbelt detection, and part-level vehicle damage segmentation are not trained/supported and are explicitly reported as unsupported.

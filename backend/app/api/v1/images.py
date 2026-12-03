@@ -1,4 +1,4 @@
-"""Road hazard image classification, structured report, Grad-CAM & 20+ image batch experiment routes."""
+"""Multi-task Vision, Object Detection, Grad-CAM & Batch Experiment routes (/api/v1/images)."""
 
 import io
 import os
@@ -11,14 +11,17 @@ from ...core.config import get_settings
 from ...core.exceptions import NotFoundError
 from ...db.models import BatchImageExperiment, ImageAnalysis, ModelRecord, User
 from ...db.session import get_db
-from ...ml.image_cnn import collect_road_images
+from ...ml.accident_cnn import ACCIDENT_CLASSES, collect_accident_images
+from ...ml.image_cnn import IMAGE_CLASSES, collect_road_images
 from ...security.rate_limit import rate_limit_dependency
 from ...security.rbac import Role, get_current_user, require_roles
 from ...services.image_service import (
+    DEFAULT_ACCIDENT_ROOT,
     DEFAULT_IMAGE_ROOT,
     analyze_road_image_bytes,
     list_sample_road_images,
     run_batch_image_experiment,
+    train_and_register_accident_cnn,
     train_and_register_cnn,
 )
 from ...services.structured_report_service import build_structured_image_report
@@ -27,29 +30,80 @@ from ...storage.factory import get_storage
 router = APIRouter(prefix="/images", tags=["Image Analysis & Grad-CAM"])
 
 
+@router.get("/models-info")
+def get_vision_models_info(db: Session = Depends(get_db), _: User = Depends(get_current_user)):
+    acc_rec = (
+        db.query(ModelRecord)
+        .filter(ModelRecord.model_type == "accident_scene_cnn", ModelRecord.status == "ACTIVE")
+        .order_by(ModelRecord.version.desc())
+        .first()
+    )
+    road_rec = (
+        db.query(ModelRecord)
+        .filter(ModelRecord.model_type == "road_hazard_cnn", ModelRecord.status == "ACTIVE")
+        .order_by(ModelRecord.version.desc())
+        .first()
+    )
+    return {
+        "tasks": [
+            {
+                "task_type": "accident_scene",
+                "name": acc_rec.name if acc_rec else "Accident Scene CNN (ResNet18)",
+                "purpose": "Binary classification of traffic scenes (Accident vs Non_Accident) with Grad-CAM on layer4[-1].",
+                "dataset_source": "HuggingFace: hiennguyen9874/traffic-accident-detection (120 balanced samples)",
+                "labels": ACCIDENT_CLASSES,
+                "version": acc_rec.version if acc_rec else None,
+                "metrics": acc_rec.metrics if acc_rec else None,
+                "limitations": "Does not localize part-level vehicle damage, helmets, seatbelts, or crash causation.",
+            },
+            {
+                "task_type": "road_surface",
+                "name": road_rec.name if road_rec else "Road Hazard CNN",
+                "purpose": "Binary classification of road surface distress (Plain vs Pothole) with Grad-CAM on conv4.",
+                "dataset_source": "data/images/train/ (112 road surface images: 60 Plain, 52 Pothole)",
+                "labels": IMAGE_CLASSES,
+                "version": road_rec.version if road_rec else None,
+                "metrics": road_rec.metrics if road_rec else None,
+                "limitations": "Road-surface classification only; never used for accident severity or crash causation.",
+            },
+            {
+                "task_type": "object_detection",
+                "name": "FasterRCNN-MobileNetV3-Large-320-FPN",
+                "purpose": "Pretrained object detection for vehicles (car, motorcycle, bus, truck, bicycle), people, and traffic control.",
+                "dataset_source": "COCO 2017 (TorchVision DEFAULT weights)",
+                "labels": ["person", "bicycle", "car", "motorcycle", "bus", "truck", "traffic light", "stop sign"],
+                "limitations": "Detects object classes only; does not detect vehicle damage, helmets, or seatbelts.",
+            },
+            {
+                "task_type": "helmet_seatbelt_damage",
+                "name": "Helmet, Seatbelt & Part-Damage Segmentation",
+                "purpose": "Not implemented",
+                "status": "UNSUPPORTED",
+                "limitations": "No validated helmet/seatbelt or part-damage labeled dataset/model is currently integrated.",
+            },
+        ]
+    }
+
+
 @router.get("/samples")
-def get_sample_images(_: User = Depends(get_current_user)):
-    return {"samples": list_sample_road_images()}
-
-
-@router.get("/samples/{sample_id}/file")
-def get_sample_image_file(sample_id: int, _: User = Depends(get_current_user)):
-    samples = collect_road_images(DEFAULT_IMAGE_ROOT)
-    if sample_id < 0 or sample_id >= len(samples):
-        raise NotFoundError("Sample image not found")
-    path, _ = samples[sample_id]
-    with open(path, "rb") as f:
-        data = f.read()
-    return StreamingResponse(io.BytesIO(data), media_type="image/jpeg")
+def get_sample_images(
+    task_type: str = Query(default="accident_scene", pattern="^(accident_scene|road_surface)$"),
+    _: User = Depends(get_current_user),
+):
+    return {"task_type": task_type, "samples": list_sample_road_images(task_type=task_type)}
 
 
 @router.post("/train-cnn")
 def train_cnn(
-    epochs: int = Query(default=10, ge=2, le=40),
+    task_type: str = Query(default="accident_scene", pattern="^(accident_scene|road_surface)$"),
+    epochs: int = Query(default=8, ge=2, le=40),
     db: Session = Depends(get_db),
     user: User = Depends(require_roles(Role.ADMIN, Role.ANALYST)),
 ):
-    rec = train_and_register_cnn(db, user_id=user.id, epochs=epochs)
+    if task_type == "road_surface":
+        rec = train_and_register_cnn(db, user_id=user.id, epochs=epochs)
+    else:
+        rec = train_and_register_accident_cnn(db, user_id=user.id, epochs=epochs)
     return {"model_id": rec.id, "name": rec.name, "version": rec.version, "metrics": rec.metrics}
 
 
@@ -57,6 +111,7 @@ def train_cnn(
 async def analyze_image(
     file: Optional[UploadFile] = File(default=None),
     sample_id: Optional[int] = Query(default=None),
+    task_type: str = Query(default="accident_scene", pattern="^(accident_scene|road_surface)$"),
     target_class: Optional[int] = Query(default=None, ge=0, le=1),
     db: Session = Depends(get_db),
     user: User = Depends(require_roles(Role.ADMIN, Role.ANALYST)),
@@ -67,11 +122,16 @@ async def analyze_image(
         content = await file.read()
         filename = file.filename or "road_image.jpg"
     elif sample_id is not None:
-        samples = collect_road_images(DEFAULT_IMAGE_ROOT)
+        if task_type == "road_surface":
+            samples = collect_road_images(DEFAULT_IMAGE_ROOT)
+            classes = IMAGE_CLASSES
+        else:
+            samples = collect_accident_images(DEFAULT_ACCIDENT_ROOT)
+            classes = ACCIDENT_CLASSES
         if sample_id < 0 or sample_id >= len(samples):
             raise NotFoundError("Sample image not found")
         path, lbl_idx = samples[sample_id]
-        gt_label = ["Plain", "Pothole"][lbl_idx]
+        gt_label = classes[lbl_idx]
         filename = os.path.basename(path)
         with open(path, "rb") as f:
             content = f.read()
@@ -79,20 +139,31 @@ async def analyze_image(
         raise NotFoundError("Provide either an uploaded image file or a valid sample_id")
 
     row = analyze_road_image_bytes(
-        db, user.id, filename, content, target_class=target_class, ground_truth_label=gt_label
+        db,
+        user.id,
+        filename,
+        content,
+        task_type=task_type,
+        target_class=target_class,
+        ground_truth_label=gt_label,
+        run_detector=True,
     )
     model_rec = db.query(ModelRecord).filter(ModelRecord.id == row.model_id).first() if row.model_id else None
     return {
         "id": row.id,
         "original_filename": row.original_filename,
+        "task_type": row.task_type,
         "predicted_class": row.predicted_class,
         "target_class_explained": row.target_class_explained,
         "confidence": row.confidence,
         "probabilities": row.probabilities,
         "target_layer": row.target_layer,
+        "object_detections": row.object_detections,
         "ground_truth_label": row.ground_truth_label,
         "is_correct": row.is_correct,
-        "structured_report": build_structured_image_report(row, model_rec),
+        "structured_report": build_structured_image_report(
+            row, model_rec, object_detection=row.object_detections, task_type=row.task_type
+        ),
         "created_at": row.created_at,
     }
 
@@ -101,20 +172,20 @@ async def analyze_image(
 async def batch_analyze_images(
     files: Optional[List[UploadFile]] = File(default=None),
     use_heldout_test: bool = Query(default=False),
-    name: str = Query(default="23-Image Held-Out Road Hazard Experiment"),
+    task_type: str = Query(default="accident_scene", pattern="^(accident_scene|road_surface)$"),
+    name: str = Query(default="24-Image Held-Out Accident Scene Experiment"),
     db: Session = Depends(get_db),
     user: User = Depends(require_roles(Role.ADMIN, Role.ANALYST)),
     _: None = Depends(rate_limit_dependency("image", get_settings().RATE_LIMIT_PREDICT_PER_MIN)),
 ):
     uploaded_items = None
     if files:
-        uploaded_items = []
-        for f in files:
-            uploaded_items.append((f.filename or "image.jpg", await f.read()))
+        uploaded_items = [(f.filename or "image.jpg", await f.read()) for f in files]
     exp = run_batch_image_experiment(
         db=db,
         user_id=user.id,
         name=name,
+        task_type=task_type,
         uploaded_items=uploaded_items,
         use_heldout_test=use_heldout_test,
     )
@@ -163,11 +234,13 @@ def list_analyses(
         {
             "id": r.id,
             "original_filename": r.original_filename,
+            "task_type": r.task_type,
             "predicted_class": r.predicted_class,
             "target_class_explained": r.target_class_explained,
             "confidence": r.confidence,
             "probabilities": r.probabilities,
             "target_layer": r.target_layer,
+            "object_detections": r.object_detections,
             "ground_truth_label": r.ground_truth_label,
             "is_correct": r.is_correct,
             "experiment_id": r.experiment_id,
@@ -186,14 +259,18 @@ def get_analysis(analysis_id: str, db: Session = Depends(get_db), _: User = Depe
     return {
         "id": r.id,
         "original_filename": r.original_filename,
+        "task_type": r.task_type,
         "predicted_class": r.predicted_class,
         "target_class_explained": r.target_class_explained,
         "confidence": r.confidence,
         "probabilities": r.probabilities,
         "target_layer": r.target_layer,
+        "object_detections": r.object_detections,
         "ground_truth_label": r.ground_truth_label,
         "is_correct": r.is_correct,
-        "structured_report": build_structured_image_report(r, model_rec),
+        "structured_report": build_structured_image_report(
+            r, model_rec, object_detection=r.object_detections, task_type=r.task_type
+        ),
         "created_at": r.created_at,
     }
 
@@ -204,19 +281,28 @@ def get_analysis_report(analysis_id: str, db: Session = Depends(get_db), _: User
     if not r:
         raise NotFoundError("Image analysis not found")
     model_rec = db.query(ModelRecord).filter(ModelRecord.id == r.model_id).first() if r.model_id else None
-    return build_structured_image_report(r, model_rec)
+    return build_structured_image_report(
+        r, model_rec, object_detection=r.object_detections, task_type=r.task_type
+    )
 
 
 @router.get("/analyses/{analysis_id}/gradcam")
 def get_gradcam_artifact(
     analysis_id: str,
-    kind: str = Query(default="overlay", pattern="^(original|heatmap|overlay)$"),
+    kind: str = Query(default="overlay", pattern="^(original|heatmap|overlay|annotated)$"),
     db: Session = Depends(get_db),
     _: User = Depends(get_current_user),
 ):
     r = db.query(ImageAnalysis).filter(ImageAnalysis.id == analysis_id).first()
     if not r:
         raise NotFoundError("Image analysis not found")
-    key = r.image_path if kind == "original" else (r.gradcam_heatmap_path if kind == "heatmap" else r.gradcam_overlay_path)
+    if kind == "original":
+        key = r.image_path
+    elif kind == "heatmap":
+        key = r.gradcam_heatmap_path
+    elif kind == "annotated":
+        key = r.annotated_image_path or r.image_path
+    else:
+        key = r.gradcam_overlay_path
     data = get_storage().get_bytes(key)
     return StreamingResponse(io.BytesIO(data), media_type="image/png")

@@ -186,31 +186,36 @@ def test_image_structured_report_and_20plus_batch_experiment(client: TestClient)
 
     analyst_hdr = _login(client, "analyst@roadsafe.ai", "Analyst@12345")
 
-    # Single image analysis + 9-section structured report + Grad-CAM PNG
-    single = client.post("/api/v1/images/analyze?sample_id=0", headers=analyst_hdr)
+    # Vision models-info endpoint
+    minfo = client.get("/api/v1/images/models-info", headers=analyst_hdr)
+    assert minfo.status_code == 200
+    assert any(t["task_type"] == "accident_scene" for t in minfo.json()["tasks"])
+
+    # Single accident_scene image analysis + 6-section structured report + COCO + Grad-CAM PNG
+    single = client.post("/api/v1/images/analyze?task_type=accident_scene&sample_id=0", headers=analyst_hdr)
     assert single.status_code == 200, single.text
     s_data = single.json()
+    assert s_data["target_layer"] == "layer4[-1]"
     report = s_data["structured_report"]
     for key in (
-        "A_incident_overview",
+        "A_incident_image_overview",
         "B_what_is_visibly_happening",
-        "C_possible_contributing_factors",
-        "D_vehicle_analysis",
-        "E_occupant_and_people_analysis",
-        "F_road_and_environment",
-        "G_severity_analysis",
-        "H_explanation",
-        "I_summary",
+        "C_vehicle_damage",
+        "D_safety_indicators",
+        "E_possible_contributing_factors",
+        "F_unknown_or_unverifiable_information",
     ):
         assert key in report
+    assert "Not supported" in report["D_safety_indicators"]["helmet_visibility_and_detection"]
 
     gcam_img = client.get(f"/api/v1/images/analyses/{s_data['id']}/gradcam?kind=overlay", headers=analyst_hdr)
-    assert gcam_img.status_code == 200
-    assert gcam_img.headers["content-type"].startswith("image/png")
+    assert gcam_img.status_code == 200 and gcam_img.headers["content-type"].startswith("image/png")
+    ann_img = client.get(f"/api/v1/images/analyses/{s_data['id']}/gradcam?kind=annotated", headers=analyst_hdr)
+    assert ann_img.status_code == 200 and ann_img.headers["content-type"].startswith("image/png")
 
-    # 20+ image held-out batch experiment (23 images)
+    # 20+ image held-out accident_scene batch experiment (24 images)
     batch = client.post(
-        "/api/v1/images/batch-analyze?use_heldout_test=true&name=Pytest%2023-Image%20Exp",
+        "/api/v1/images/batch-analyze?task_type=accident_scene&use_heldout_test=true&name=Pytest%2024-Image%20Exp",
         headers=analyst_hdr,
     )
     assert batch.status_code == 200, batch.text
