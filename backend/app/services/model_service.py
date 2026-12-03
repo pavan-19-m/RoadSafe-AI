@@ -17,6 +17,7 @@ from ..ml.preprocessing import REVERSE_LABEL_MAPPING, clean_and_validate_datafra
 from ..ml.shap_explainer import compute_global_shap, compute_local_shap
 from ..storage.factory import get_storage
 from .dataset_service import load_dataset_dataframe
+from .shap_reasoning_service import build_shap_reasoning_report
 
 
 def load_registered_model_and_preprocessor(model_rec: ModelRecord):
@@ -101,6 +102,7 @@ def predict_single(
     prob_dict = {REVERSE_LABEL_MAPPING[i]: round(float(probs[i]), 4) for i in range(3)}
 
     explanation = {}
+    reasoning_report = {}
     if include_shap and prep_bundle.get("background_sample") is not None:
         explanation = compute_local_shap(
             model=model,
@@ -110,6 +112,17 @@ def predict_single(
             feature_names=prep_bundle["feature_names"],
             target_class=pred_idx,
         )
+        reasoning_report = build_shap_reasoning_report(
+            model_name=rec.name,
+            model_type=rec.model_type,
+            explainer=explanation.get("explainer", "KernelExplainer"),
+            predicted_severity=pred_label,
+            probabilities=prob_dict,
+            contributions=explanation.get("contributions", []),
+            raw_features=features,
+            is_global=False,
+        )
+        explanation["reasoning_report"] = reasoning_report
 
     pred_row = Prediction(
         model_id=rec.id,
@@ -133,6 +146,7 @@ def predict_single(
         "predicted_severity": pred_label,
         "probabilities": prob_dict,
         "explanation": explanation,
+        "reasoning_report": reasoning_report,
         "created_at": pred_row.created_at,
     }
 
@@ -151,4 +165,14 @@ def explain_global_for_model(db: Session, model_id: Optional[str], model_type: s
     res["model_id"] = rec.id
     res["model_name"] = rec.name
     res["model_type"] = rec.model_type
+    res["reasoning_report"] = build_shap_reasoning_report(
+        model_name=rec.name,
+        model_type=rec.model_type,
+        explainer=res.get("explainer", "KernelExplainer"),
+        predicted_severity=None,
+        probabilities=None,
+        contributions=res.get("global_importance", []),
+        raw_features=None,
+        is_global=True,
+    )
     return res

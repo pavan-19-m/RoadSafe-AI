@@ -60,15 +60,15 @@ export function LoginPage() {
   };
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-slate-950 p-4">
-      <div className="w-full max-w-md rounded-2xl border border-slate-800 bg-slate-900 p-6 shadow-xl">
+    <div className="flex min-h-screen items-center justify-center bg-[#101820] p-4">
+      <div className="rs-card w-full max-w-md p-6 shadow-xl">
         <div className="mb-6 flex items-center gap-3">
-          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-teal-500/15 text-teal-400">
+          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#E04F45]/15 text-[#E04F45]">
             <Brain className="h-5 w-5" />
           </div>
           <div>
-            <h1 className="text-lg font-semibold text-slate-100">RoadSafe AI</h1>
-            <p className="text-xs text-slate-400">HAKA Accident Severity &amp; Visual Analysis</p>
+            <h1 className="text-lg font-semibold text-[#F2F4F5]">RoadSafe AI</h1>
+            <p className="text-xs text-[#A7B1BA]">HAKA Accident Severity &amp; Visual Analysis</p>
           </div>
         </div>
 

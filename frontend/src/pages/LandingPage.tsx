@@ -12,7 +12,7 @@ import { Footer } from "../components/landing/Footer";
 
 export function LandingPage() {
   return (
-    <div className="min-h-screen bg-zinc-950 text-zinc-100">
+    <div className="min-h-screen bg-[#101820] text-[#F2F4F5]">
       <Navbar />
       <main>
         <HeroSection />

@@ -1,12 +1,12 @@
 import React, { useState } from "react";
-import { NavLink, useLocation } from "react-router-dom";
+import { Link, NavLink, useLocation } from "react-router-dom";
 import {
   Activity,
-  BarChart3,
-  Brain,
+  BookOpen,
   Camera,
   Database,
-  FileText,
+  History,
+  Images,
   Layers,
   LayoutDashboard,
   LogOut,
@@ -26,15 +26,16 @@ interface NavItem {
 }
 
 const NAV_ITEMS: NavItem[] = [
-  { to: "/dashboard", label: "Dashboard", icon: <LayoutDashboard className="h-4 w-4" /> },
-  { to: "/datasets", label: "Datasets & Quality", icon: <Database className="h-4 w-4" /> },
-  { to: "/analysis", label: "Exploratory Analysis", icon: <BarChart3 className="h-4 w-4" /> },
-  { to: "/models", label: "Models & Training", icon: <Layers className="h-4 w-4" /> },
-  { to: "/prediction", label: "Severity Prediction", icon: <Activity className="h-4 w-4" />, roles: ["ADMIN", "ANALYST"] },
+  { to: "/dashboard", label: "Overview", icon: <LayoutDashboard className="h-4 w-4" /> },
+  { to: "/prediction", label: "Accident Severity Prediction", icon: <Activity className="h-4 w-4" />, roles: ["ADMIN", "ANALYST"] },
+  { to: "/images", label: "Accident Image Analysis", icon: <Camera className="h-4 w-4" /> },
+  { to: "/gallery", label: "Grad-CAM Gallery", icon: <Images className="h-4 w-4" /> },
   { to: "/explainability/shap", label: "SHAP Explainability", icon: <Sparkles className="h-4 w-4" /> },
-  { to: "/images", label: "Road CNN & Grad-CAM", icon: <Camera className="h-4 w-4" /> },
-  { to: "/reports", label: "Reports", icon: <FileText className="h-4 w-4" /> },
-  { to: "/settings", label: "Profile & Settings", icon: <Settings className="h-4 w-4" /> },
+  { to: "/models", label: "Model Comparison", icon: <Layers className="h-4 w-4" /> },
+  { to: "/datasets", label: "Dataset Explorer", icon: <Database className="h-4 w-4" /> },
+  { to: "/experiments", label: "Experiment History", icon: <History className="h-4 w-4" /> },
+  { to: "/research", label: "Research & Documentation", icon: <BookOpen className="h-4 w-4" /> },
+  { to: "/settings", label: "Settings", icon: <Settings className="h-4 w-4" /> },
   { to: "/admin/users", label: "Administration", icon: <Shield className="h-4 w-4" />, roles: ["ADMIN"] },
 ];
 
@@ -53,8 +54,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
     .map((seg) => seg.charAt(0).toUpperCase() + seg.slice(1));
 
   return (
-    <div className="flex min-h-screen bg-slate-950 text-slate-100">
-      {/* Mobile backdrop */}
+    <div className="flex min-h-screen bg-[#101820] text-[#F2F4F5]">
       {open && (
         <div
           className="fixed inset-0 z-30 bg-black/60 lg:hidden"
@@ -62,23 +62,24 @@ export function Layout({ children }: { children: React.ReactNode }) {
         />
       )}
 
-      {/* Sidebar */}
       <aside
-        className={`fixed inset-y-0 left-0 z-40 flex w-64 flex-col border-r border-slate-800 bg-slate-900/95 transition-transform lg:static lg:translate-x-0 ${
+        className={`fixed inset-y-0 left-0 z-40 flex w-64 flex-col border-r border-[#253A4D] bg-[#172633] transition-transform lg:static lg:translate-x-0 ${
           open ? "translate-x-0" : "-translate-x-full"
         }`}
       >
-        <div className="flex h-14 items-center justify-between border-b border-slate-800 px-4">
-          <div className="flex items-center gap-2.5">
-            <Brain className="h-5 w-5 text-teal-400" />
+        <div className="flex h-14 items-center justify-between border-b border-[#253A4D] px-4">
+          <Link to="/" className="flex items-center gap-2.5">
+            <span className="inline-block h-2.5 w-2.5 rounded-full bg-[#E04F45]" />
             <div>
-              <div className="text-sm font-semibold tracking-tight text-slate-100">RoadSafe AI</div>
-              <div className="text-[11px] text-slate-400">HAKA Research Platform</div>
+              <div className="text-sm font-bold tracking-wider uppercase text-[#F2F4F5]">
+                RoadSafe <span className="text-[#E04F45]">AI</span>
+              </div>
+              <div className="text-[10px] text-[#A7B1BA]">HAKA Research Platform</div>
             </div>
-          </div>
+          </Link>
           <button
             type="button"
-            className="rounded p-1 text-slate-400 hover:text-slate-100 lg:hidden"
+            className="rounded p-1 text-[#A7B1BA] hover:text-white lg:hidden"
             onClick={() => setOpen(false)}
             aria-label="Close navigation"
           >
@@ -93,10 +94,10 @@ export function Layout({ children }: { children: React.ReactNode }) {
               to={item.to}
               onClick={() => setOpen(false)}
               className={({ isActive }) =>
-                `flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-medium transition-colors ${
+                `flex items-center gap-2.5 rounded-lg px-3 py-2 text-xs font-medium transition-colors ${
                   isActive
-                    ? "bg-teal-500/15 text-teal-300 border border-teal-500/30"
-                    : "text-slate-400 hover:bg-slate-800/70 hover:text-slate-100"
+                    ? "border border-[#E04F45]/40 bg-[#E04F45]/15 text-white"
+                    : "text-[#A7B1BA] hover:bg-[#1D3040] hover:text-[#F2F4F5]"
                 }`
               }
             >
@@ -106,18 +107,18 @@ export function Layout({ children }: { children: React.ReactNode }) {
           ))}
         </nav>
 
-        <div className="border-t border-slate-800 p-3">
-          <div className="mb-2 rounded-lg bg-slate-800/50 px-3 py-2">
-            <div className="truncate text-xs font-medium text-slate-200">{user?.full_name}</div>
-            <div className="truncate text-[11px] text-slate-400">{user?.email}</div>
-            <div className="mt-1 inline-block rounded bg-slate-700 px-1.5 py-0.5 text-[10px] font-semibold text-teal-300">
+        <div className="border-t border-[#253A4D] p-3">
+          <div className="mb-2 rounded-lg bg-[#101820] px-3 py-2">
+            <div className="truncate text-xs font-medium text-[#F2F4F5]">{user?.full_name}</div>
+            <div className="truncate text-[11px] text-[#A7B1BA]">{user?.email}</div>
+            <div className="mt-1 inline-block rounded bg-[#1D3040] px-1.5 py-0.5 text-[10px] font-semibold text-[#E04F45]">
               {user?.role}
             </div>
           </div>
           <button
             type="button"
             onClick={() => logout()}
-            className="flex w-full items-center justify-center gap-2 rounded-lg border border-slate-700 px-3 py-1.5 text-xs font-medium text-slate-300 hover:bg-slate-800 hover:text-white"
+            className="flex w-full items-center justify-center gap-2 rounded-lg border border-[#253A4D] px-3 py-1.5 text-xs font-medium text-[#A7B1BA] hover:bg-[#1D3040] hover:text-white"
           >
             <LogOut className="h-3.5 w-3.5" />
             Sign Out
@@ -125,26 +126,33 @@ export function Layout({ children }: { children: React.ReactNode }) {
         </div>
       </aside>
 
-      {/* Main Content */}
-      <div className="flex flex-1 flex-col min-w-0">
-        <header className="flex h-14 items-center justify-between border-b border-slate-800 bg-slate-900/50 px-4 lg:px-6">
+      <div className="flex min-w-0 flex-1 flex-col">
+        <header className="flex h-14 items-center justify-between border-b border-[#253A4D] bg-[#172633]/80 px-4 lg:px-6">
           <div className="flex items-center gap-3">
             <button
               type="button"
-              className="rounded-lg border border-slate-800 p-1.5 text-slate-400 hover:text-white lg:hidden"
+              className="rounded-lg border border-[#253A4D] p-1.5 text-[#A7B1BA] hover:text-white lg:hidden"
               onClick={() => setOpen(true)}
               aria-label="Open navigation"
             >
               <Menu className="h-4 w-4" />
             </button>
-            <div className="text-xs text-slate-400">
-              RoadSafe AI {breadcrumbs.map((b, i) => <span key={i}> / <span className="text-slate-200">{b}</span></span>)}
+            <div className="text-xs text-[#A7B1BA]">
+              RoadSafe AI{" "}
+              {breadcrumbs.map((b, i) => (
+                <span key={i}>
+                  {" "}
+                  / <span className="text-[#F2F4F5]">{b}</span>
+                </span>
+              ))}
             </div>
           </div>
-          <div className="text-xs text-slate-500">Research &amp; Decision-Support Prototype</div>
+          <Link to="/" className="text-xs text-[#A7B1BA] hover:text-[#F2F4F5]">
+            Public Home
+          </Link>
         </header>
 
-        <main className="flex-1 p-4 lg:p-6 max-w-7xl w-full mx-auto">{children}</main>
+        <main className="mx-auto w-full max-w-7xl flex-1 p-4 lg:p-6">{children}</main>
       </div>
     </div>
   );

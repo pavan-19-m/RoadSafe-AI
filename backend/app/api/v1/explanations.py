@@ -45,5 +45,6 @@ def get_explanation(prediction_id: str, db: Session = Depends(get_db), _: User =
         "predicted_class": r.predicted_class,
         "probabilities": r.probabilities,
         "explanation": r.explanation_data,
+        "reasoning_report": (r.explanation_data or {}).get("reasoning_report", {}),
         "created_at": r.created_at,
     }

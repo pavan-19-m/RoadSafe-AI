@@ -222,3 +222,26 @@ def test_image_structured_report_and_20plus_batch_experiment(client: TestClient)
     exps = client.get("/api/v1/images/experiments", headers=analyst_hdr)
     assert exps.status_code == 200
     assert len(exps.json()) >= 1
+
+
+def test_shap_human_readable_reasoning_report(client: TestClient):
+    analyst_hdr = _login(client, "analyst@roadsafe.ai", "Analyst@12345")
+    res = client.post(
+        "/api/v1/explanations/shap",
+        headers=analyst_hdr,
+        json={"model_type": "logistic_regression"},
+    )
+    assert res.status_code == 200, res.text
+    rr = res.json()["reasoning_report"]
+    for sec in (
+        "A_predicted_severity",
+        "B_main_factors_influencing_prediction",
+        "C_driver_related_factors",
+        "D_road_related_factors",
+        "E_environmental_factors",
+        "F_vehicle_and_safety_factors",
+        "G_what_the_model_cannot_determine",
+        "H_technical_explanation",
+    ):
+        assert sec in rr
+    assert "Not available in the input data" in rr["F_vehicle_and_safety_factors"]["safety_equipment_factors"][0]

@@ -26,7 +26,7 @@ function PipelineNodes({ reducedMotion }: { reducedMotion: boolean }) {
 
   return (
     <>
-      <color attach="background" args={["#09090b"]} />
+      <color attach="background" args={["#101820"]} />
       <ambientLight intensity={0.6} />
       <pointLight position={[0, 3, 4]} intensity={2} color="#e4e4e7" />
       <pointLight position={[1.1, 1, 2]} intensity={2.5} color="#dc2626" />

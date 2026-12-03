@@ -30,8 +30,8 @@ function HighwayEnvironment({ reducedMotion }: { reducedMotion: boolean }) {
 
   return (
     <>
-      <color attach="background" args={["#09090b"]} />
-      <fog attach="fog" args={["#09090b", 10, 38]} />
+      <color attach="background" args={["#101820"]} />
+      <fog attach="fog" args={["#101820", 10, 38]} />
 
       <ambientLight intensity={0.45} />
       <directionalLight position={[5, 8, 6]} intensity={1.4} color="#e4e4e7" />

@@ -13,6 +13,8 @@ import { ModelsPage } from "./pages/ModelsPage";
 import { PredictionPage } from "./pages/PredictionPage";
 import { ExplainabilityPage } from "./pages/ExplainabilityPage";
 import { ImagesPage } from "./pages/ImagesPage";
+import { GalleryPage } from "./pages/GalleryPage";
+import { ExperimentsPage } from "./pages/ExperimentsPage";
 import { ReportsPage } from "./pages/ReportsPage";
 import { SettingsPage } from "./pages/SettingsPage";
 import { AdminPage } from "./pages/AdminPage";
@@ -87,7 +89,9 @@ export default function App() {
               <Route path="/prediction" element={<ProtectedLayout roles={["ADMIN", "ANALYST"]}><PredictionPage /></ProtectedLayout>} />
               <Route path="/explainability/shap" element={<ProtectedLayout><ExplainabilityPage /></ProtectedLayout>} />
               <Route path="/images" element={<ProtectedLayout><ImagesPage /></ProtectedLayout>} />
-              <Route path="/images/gradcam" element={<ProtectedLayout><ImagesPage /></ProtectedLayout>} />
+              <Route path="/images/gradcam" element={<ProtectedLayout><GalleryPage /></ProtectedLayout>} />
+              <Route path="/gallery" element={<ProtectedLayout><GalleryPage /></ProtectedLayout>} />
+              <Route path="/experiments" element={<ProtectedLayout><ExperimentsPage /></ProtectedLayout>} />
               <Route path="/reports" element={<ProtectedLayout><ReportsPage /></ProtectedLayout>} />
               <Route path="/profile" element={<ProtectedLayout><SettingsPage /></ProtectedLayout>} />
               <Route path="/settings" element={<ProtectedLayout><SettingsPage /></ProtectedLayout>} />
