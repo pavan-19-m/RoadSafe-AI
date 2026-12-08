@@ -19,6 +19,8 @@ def build_structured_image_report(
 
     det_counts = (object_detection or {}).get("counts", {})
     detections = (object_detection or {}).get("detections", [])
+    person_postures = (object_detection or {}).get("person_postures", [])
+    road_surface_check = (object_detection or {}).get("road_surface_check")
     veh_total = det_counts.get("vehicles_total", 0)
     people_total = det_counts.get("people", 0)
     veh_breakdown = [
@@ -29,25 +31,26 @@ def build_structured_image_report(
 
     if veh_total > 0:
         veh_finding = {
-            "text": f"Detected {veh_total} vehicle(s) ({', '.join(veh_breakdown)}).",
+            "text": f"Detected {veh_total} vehicle(s) ({', '.join(veh_breakdown)}) via FasterRCNN-ResNet50-FPN-v2.",
             "tag": "MODEL DETECTED",
         }
     elif object_detection is not None:
         veh_finding = {
-            "text": "No vehicles exceeded the 45% COCO FasterRCNN detection threshold.",
+            "text": "No vehicles exceeded the 55% COCO FasterRCNN-ResNet50-FPN-v2 detection threshold.",
             "tag": "MODEL DETECTED",
         }
     else:
         veh_finding = {"text": UNABLE, "tag": "UNKNOWN"}
 
     if people_total > 0:
+        posture_note = f" ({'; '.join(person_postures[:2])})" if person_postures else ""
         ppl_finding = {
-            "text": f"Detected {people_total} visible person/pedestrian(s) via COCO FasterRCNN.",
+            "text": f"Detected {people_total} visible person(s){posture_note}.",
             "tag": "MODEL DETECTED",
         }
     elif object_detection is not None:
         ppl_finding = {
-            "text": "No people exceeded the 45% COCO FasterRCNN detection threshold.",
+            "text": "No people exceeded the 55% COCO FasterRCNN-ResNet50-FPN-v2 detection threshold.",
             "tag": "MODEL DETECTED",
         }
     else:
@@ -59,7 +62,13 @@ def build_structured_image_report(
         damage_area = "Not applicable (RoadHazardCNN classifies Plain vs Pothole road surface only)."
     else:
         scene_summary = f"Traffic scene classified as '{pred}' ({conf:.1%} confidence) by AccidentSceneCNN ({model_ver}, ResNet18)."
-        road_cond = {"text": UNABLE, "tag": "UNKNOWN"}
+        if road_surface_check:
+            road_cond = {
+                "text": f"Secondary {road_surface_check['model_name']} classified visible pavement as '{road_surface_check['predicted_class']}' ({road_surface_check['confidence']:.1%}).",
+                "tag": "MODEL DETECTED",
+            }
+        else:
+            road_cond = {"text": UNABLE, "tag": "UNKNOWN"}
         damage_area = (
             "Scene-level accident indicators detected by ResNet18, but part-level vehicle damage localization "
             "(e.g., bumper/windshield dent segmentation) is not supported by a trained part-damage model."

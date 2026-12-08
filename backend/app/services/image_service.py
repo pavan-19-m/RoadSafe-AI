@@ -206,6 +206,23 @@ def analyze_road_image_bytes(
     if run_detector:
         det = detect_road_objects(rgb)
         det_payload = {k: v for k, v in det.items() if k != "annotated_png"}
+        if task_type == "accident_scene":
+            try:
+                road_model, road_rec = load_active_cnn(db)
+                road_gcam = run_gradcam_inference(
+                    road_model,
+                    rgb,
+                    class_names=IMAGE_CLASSES,
+                    target_layer=road_model.conv4,
+                    target_layer_name="conv4",
+                )
+                det_payload["road_surface_check"] = {
+                    "model_name": f"{road_rec.name} (v{road_rec.version})",
+                    "predicted_class": road_gcam["predicted_class"],
+                    "confidence": road_gcam["confidence"],
+                }
+            except Exception:
+                pass
         uid_ann = uuid.uuid4().hex[:12]
         ann_key = f"images/annotated/{uid_ann}_detected.png"
         get_storage().put_bytes(ann_key, det["annotated_png"], content_type="image/png")
