@@ -18,7 +18,7 @@ jobs:
       - name: Install backend dependencies
         run: pip install --extra-index-url https://download.pytorch.org/whl/cpu -r requirements.txt
       - name: Run pytest suite
-        run: pytest tests/test_v2_backend.py -v
+        run: python -m pytest tests/test_v2_backend.py -v
 
   frontend:
     runs-on: ubuntu-latest
