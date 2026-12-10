@@ -2,6 +2,7 @@
 
 import io
 import os
+os.environ["DATABASE_URL"] = "sqlite:///./data/test_roadsafe_v2.db"
 import numpy as np
 import pandas as pd
 import pytest
@@ -191,6 +192,12 @@ def test_image_structured_report_and_20plus_batch_experiment(client: TestClient)
     assert minfo.status_code == 200
     assert any(t["task_type"] == "accident_scene" for t in minfo.json()["tasks"])
 
+    # Ensure accident_scene_cnn is registered in isolated test DB
+    models_resp = client.get("/api/v1/models", headers=analyst_hdr)
+    if models_resp.status_code == 200 and not any(m["model_type"] == "accident_scene_cnn" for m in models_resp.json()):
+        tr_cnn = client.post("/api/v1/images/train-cnn?task_type=accident_scene&epochs=2", headers=analyst_hdr)
+        assert tr_cnn.status_code == 200, tr_cnn.text
+
     # Single accident_scene image analysis + 6-section structured report + COCO + Grad-CAM PNG
     single = client.post("/api/v1/images/analyze?task_type=accident_scene&sample_id=0", headers=analyst_hdr)
     assert single.status_code == 200, single.text
@@ -231,6 +238,31 @@ def test_image_structured_report_and_20plus_batch_experiment(client: TestClient)
 
 def test_shap_human_readable_reasoning_report(client: TestClient):
     analyst_hdr = _login(client, "analyst@roadsafe.ai", "Analyst@12345")
+    models_resp = client.get("/api/v1/models", headers=analyst_hdr)
+    if models_resp.status_code == 200 and not any(m["model_type"] == "logistic_regression" for m in models_resp.json()):
+        up = client.post(
+            "/api/v1/datasets",
+            headers=analyst_hdr,
+            files={"file": ("shap_seed.csv", _make_sample_csv_bytes(90), "text/csv")},
+            data={"name": "SHAP Seed Dataset", "is_synthetic": "true"},
+        )
+        assert up.status_code == 201, up.text
+        ds_id = up.json()["id"]
+        tr = client.post(
+            "/api/v1/training",
+            headers=analyst_hdr,
+            json={"dataset_id": ds_id, "model_types": ["logistic_regression"]},
+        )
+        assert tr.status_code in (200, 201, 202), tr.text
+        job_id = tr.json()["id"]
+        import time as _time
+        for _ in range(30):
+            st = client.get(f"/api/v1/training/{job_id}", headers=analyst_hdr)
+            if st.status_code == 200 and st.json()["status"] in ("COMPLETED", "FAILED"):
+                assert st.json()["status"] == "COMPLETED", st.json()
+                break
+            _time.sleep(0.2)
+
     res = client.post(
         "/api/v1/explanations/shap",
         headers=analyst_hdr,
@@ -250,3 +282,82 @@ def test_shap_human_readable_reasoning_report(client: TestClient):
     ):
         assert sec in rr
     assert "Not available in the input data" in rr["F_vehicle_and_safety_factors"]["safety_equipment_factors"][0]
+    assert "model_version" in rr["A_predicted_severity"]
+    assert "increasing_factors" in rr["B_main_factors_influencing_prediction"]
+
+
+def test_haka_ablation_modes_and_evaluator_metrics():
+    from backend.app.ml.evaluator import evaluate_majority_baseline
+    rng = np.random.default_rng(7)
+    X = rng.normal(size=(30, 12)).astype(np.float32)
+    y = rng.integers(0, 3, size=30)
+
+    for kwargs in [
+        {"use_autoencoder": True, "use_attention": False, "use_residual": False},
+        {"use_autoencoder": False, "use_attention": True, "use_residual": False},
+        {"use_autoencoder": True, "use_attention": True, "use_residual": True},
+    ]:
+        m = HAKAModel(input_dim=12, num_classes=3, latent_dim=6, kan_hidden_dim=6, **kwargs)
+        out = m.compute_loss(torch.tensor(X), torch.tensor(y))
+        assert torch.isfinite(out["total_loss"])
+        probs = m.predict_proba(X)
+        met = evaluate_predictions(y, np.argmax(probs, axis=-1), y_proba=probs)
+        assert "balanced_accuracy" in met
+        assert "calibration" in met and "brier_score" in met["calibration"]
+
+    maj = evaluate_majority_baseline(y, y)
+    assert "majority_class" in maj
+
+
+def test_gradcam_rgba_and_grayscale_handling():
+    cnn = RoadHazardCNN(num_classes=2)
+    for mode in ("RGBA", "L"):
+        img = Image.new(mode, (96, 96), color=128 if mode == "L" else (120, 80, 60, 255))
+        res = run_gradcam_inference(cnn, img, target_class=0)
+        assert "is_constant_heatmap" in res
+        assert len(res["overlay_png"]) > 100
+
+
+def test_pdf_report_hotspots_ablation_and_batch_predict(client: TestClient):
+    analyst_hdr = _login(client, "analyst@roadsafe.ai", "Analyst@12345")
+
+    # Upload dataset with city & road_type for hotspots
+    rng = np.random.default_rng(11)
+    n = 60
+    df_geo = pd.DataFrame({
+        "Time": ["10:00:00"] * n,
+        "Day_of_week": ["Monday"] * n,
+        "city": rng.choice(["Bengaluru", "Mumbai"], size=n),
+        "road_type": rng.choice(["highway", "urban"], size=n),
+        "Number_of_vehicles_involved": rng.integers(1, 4, size=n),
+        "Accident_severity": rng.choice(["Slight Injury", "Serious Injury", "Fatal injury"], size=n),
+    })
+    up = client.post(
+        "/api/v1/datasets",
+        headers=analyst_hdr,
+        files={"file": ("geo.csv", df_geo.to_csv(index=False).encode("utf-8"), "text/csv")},
+        data={"name": "Geo Hotspot Test", "is_synthetic": "true"},
+    )
+    assert up.status_code == 201, up.text
+    ds_id = up.json()["id"]
+
+    hs = client.get(f"/api/v1/datasets/{ds_id}/hotspots", headers=analyst_hdr)
+    assert hs.status_code == 200, hs.text
+    assert len(hs.json()["location_hotspots"]) >= 1
+
+    rep = client.post("/api/v1/reports", headers=analyst_hdr, json={"title": "PDF Test Report", "dataset_id": ds_id})
+    assert rep.status_code == 201
+    pdf_dl = client.get(f"/api/v1/reports/{rep.json()['id']}/download?format=pdf", headers=analyst_hdr)
+    assert pdf_dl.status_code == 200
+    assert pdf_dl.content.startswith(b"%PDF-")
+
+    abl = client.get("/api/v1/models/ablation", headers=analyst_hdr)
+    assert abl.status_code == 200
+
+    batch = client.post(
+        "/api/v1/predictions/batch?model_type=logistic_regression",
+        headers=analyst_hdr,
+        files={"file": ("batch.csv", _make_sample_csv_bytes(15), "text/csv")},
+    )
+    assert batch.status_code == 200, batch.text
+    assert batch.json()["count"] == 15

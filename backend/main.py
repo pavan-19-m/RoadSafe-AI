@@ -14,6 +14,7 @@ import torch
 import torchvision.transforms as transforms
 from PIL import Image
 
+from contextlib import asynccontextmanager
 from fastapi import FastAPI, UploadFile, File, HTTPException, BackgroundTasks, Query
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import StreamingResponse, JSONResponse
@@ -43,10 +44,17 @@ from .database import (
     get_recent_predictions
 )
 
+@asynccontextmanager
+async def _legacy_lifespan(_: FastAPI):
+    init_db()
+    yield
+
+
 app = FastAPI(
     title="RoadSafe – HAKA Accident Severity & Visual Analysis System",
     description="Academic Research Prototype incorporating 4 Tabular Models + Road Hazard CNN with Grad-CAM and SHAP.",
-    version="2.0.0"
+    version="2.0.0",
+    lifespan=_legacy_lifespan,
 )
 
 app.add_middleware(
@@ -59,11 +67,6 @@ app.add_middleware(
 
 DATA_PATH = os.path.join(os.path.dirname(__file__), "..", "data", "indian_roads_dataset.csv")
 CURRENT_DATASET_PATH = DATA_PATH
-
-
-@app.on_event("startup")
-def startup_event():
-    init_db()
 
 
 # --- Pydantic Schemas ---

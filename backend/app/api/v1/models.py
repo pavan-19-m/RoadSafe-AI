@@ -1,5 +1,7 @@
 """Model registry & evaluation routes (/api/v1/models)."""
 
+import json
+import os
 from typing import List, Optional
 from fastapi import APIRouter, Depends, Query
 from sqlalchemy.orm import Session
@@ -28,6 +30,17 @@ def list_models(
         q = q.filter(ModelRecord.status == status)
     rows = q.order_by(ModelRecord.created_at.desc()).all()
     return [ModelRecordOut.model_validate(r) for r in rows]
+
+
+@router.get("/ablation")
+def get_ablation_results(_: User = Depends(get_current_user)):
+    ablation_path = os.path.abspath(
+        os.path.join(os.path.dirname(__file__), "..", "..", "..", "..", "saved_models", "ablation_results.json")
+    )
+    if not os.path.isfile(ablation_path):
+        return {"available": False, "results": {}}
+    with open(ablation_path, "r", encoding="utf-8") as f:
+        return {"available": True, "results": json.load(f)}
 
 
 @router.get("/{model_id}", response_model=ModelRecordOut)

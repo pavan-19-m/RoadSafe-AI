@@ -115,6 +115,7 @@ def predict_single(
         reasoning_report = build_shap_reasoning_report(
             model_name=rec.name,
             model_type=rec.model_type,
+            model_version=f"v{rec.version}",
             explainer=explanation.get("explainer", "KernelExplainer"),
             predicted_severity=pred_label,
             probabilities=prob_dict,
@@ -168,6 +169,7 @@ def explain_global_for_model(db: Session, model_id: Optional[str], model_type: s
     res["reasoning_report"] = build_shap_reasoning_report(
         model_name=rec.name,
         model_type=rec.model_type,
+        model_version=f"v{rec.version}",
         explainer=res.get("explainer", "KernelExplainer"),
         predicted_severity=None,
         probabilities=None,

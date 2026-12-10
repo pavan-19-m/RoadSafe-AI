@@ -13,6 +13,24 @@ def _clean_feature_name(raw_name: str) -> str:
     return name.replace("_", " ")
 
 
+def _extract_original_value(raw_name: str, norm_raw: Dict[str, Any]) -> Any:
+    """Matches a transformed feature name (e.g., num__hour, cat__weather_conditions_Raining) back to raw input."""
+    if not norm_raw:
+        return None
+    stripped = raw_name.replace("num__", "").replace("cat__", "")
+    if stripped.lower() in norm_raw:
+        return norm_raw[stripped.lower()]
+    # Match longest raw key prefix for one-hot encoded categorical features
+    best_key = None
+    for k in norm_raw:
+        if stripped.lower().startswith(k + "_"):
+            if best_key is None or len(k) > len(best_key):
+                best_key = k
+    if best_key is not None:
+        return norm_raw[best_key]
+    return None
+
+
 def _match_category(feat: str, keys: tuple) -> bool:
     low = feat.lower()
     return any(k in low for k in keys)
@@ -40,6 +58,7 @@ def build_shap_reasoning_report(
     contributions: List[dict],
     raw_features: Optional[Dict[str, Any]] = None,
     is_global: bool = False,
+    model_version: str = "v1",
 ) -> dict:
     """
     Converts genuine numerical SHAP values into a structured 8-section (A-H) human-readable report
@@ -47,10 +66,13 @@ def build_shap_reasoning_report(
     """
     target_lbl = predicted_severity or "Global Model Behavior"
     top_items = contributions[:8]
+    norm_raw = {str(k).strip().lower(): v for k, v in (raw_features or {}).items()}
 
     main_factors = [
         {
             "feature": _clean_feature_name(it["feature"]),
+            "technical_feature": it["feature"],
+            "original_value": _extract_original_value(it["feature"], norm_raw),
             "summary": _format_factor_sentence(it, target_lbl),
             "direction": it.get("direction", "global_importance"),
             "raw_value": it.get("shap_value", it.get("mean_abs_shap")),
@@ -58,7 +80,8 @@ def build_shap_reasoning_report(
         for it in top_items
     ]
 
-    norm_raw = {str(k).strip().lower(): v for k, v in (raw_features or {}).items()}
+    increasing_factors = [f for f in main_factors if isinstance(f.get("raw_value"), (int, float)) and f["raw_value"] >= 0 and not is_global]
+    decreasing_factors = [f for f in main_factors if isinstance(f.get("raw_value"), (int, float)) and f["raw_value"] < 0 and not is_global]
 
     def _collect_group(keys: tuple, empty_msg: str) -> List[str]:
         lines: List[str] = []
@@ -99,12 +122,15 @@ def build_shap_reasoning_report(
             "predicted_class": target_lbl,
             "probabilities": probabilities or {},
             "model_name": model_name,
+            "model_version": model_version,
             "model_type": model_type,
             "scope": "Global Feature Attribution" if is_global else "Individual Prediction Reasoning",
         },
         "B_main_factors_influencing_prediction": {
             "concise_rationale": concise_rationale,
             "factors": main_factors,
+            "increasing_factors": increasing_factors,
+            "decreasing_factors": decreasing_factors,
         },
         "C_driver_related_factors": driver_factors,
         "D_road_related_factors": road_factors,

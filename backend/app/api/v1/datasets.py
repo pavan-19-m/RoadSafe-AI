@@ -15,6 +15,7 @@ from ...security.rbac import Role, get_current_user, require_roles
 from ...services.audit_service import log_audit_event
 from ...services.dataset_service import (
     compute_dataset_eda,
+    compute_dataset_hotspots,
     get_dataset_or_404,
     get_dataset_preview,
     ingest_dataset_bytes,
@@ -104,6 +105,15 @@ def dataset_analysis(
     _: User = Depends(get_current_user),
 ):
     return compute_dataset_eda(db, dataset_id, feature=feature)
+
+
+@router.get("/{dataset_id}/hotspots")
+def dataset_hotspots(
+    dataset_id: str,
+    db: Session = Depends(get_db),
+    _: User = Depends(get_current_user),
+):
+    return compute_dataset_hotspots(db, dataset_id)
 
 
 @router.get("/{dataset_id}/download")

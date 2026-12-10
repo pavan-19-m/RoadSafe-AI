@@ -52,6 +52,7 @@ class GradCAM:
             cam += w * acts[k]
         cam = np.maximum(cam, 0.0)
         c_min, c_max = float(cam.min()), float(cam.max())
+        self.last_is_constant = c_max <= c_min
         if c_max > c_min:
             cam = (cam - c_min) / (c_max - c_min)
         else:
@@ -74,13 +75,15 @@ def run_gradcam_inference(
     target_layer: Optional[torch.nn.Module] = None,
     target_layer_name: str = "conv4",
 ) -> dict:
-    orig_w, orig_h = pil_img.size
-    tensor = eval_transforms(pil_img).unsqueeze(0).requires_grad_(True)
+    rgb_img = pil_img.convert("RGB")
+    orig_w, orig_h = rgb_img.size
+    tensor = eval_transforms(rgb_img).unsqueeze(0).requires_grad_(True)
     layer = target_layer if target_layer is not None else model.conv4
 
     cam_engine = GradCAM(model, layer)
     try:
         cam, explained_idx, probs = cam_engine.compute(tensor, target_class=target_class)
+        is_constant_heatmap = bool(getattr(cam_engine, "last_is_constant", False))
     finally:
         cam_engine.remove_hooks()
 
@@ -92,7 +95,7 @@ def run_gradcam_inference(
     heatmap_rgb = (jet_rgba[:, :, :3] * 255).astype(np.uint8)
     heatmap_img = Image.fromarray(heatmap_rgb)
 
-    orig_arr = np.asarray(pil_img.convert("RGB"), dtype=np.float32)
+    orig_arr = np.asarray(rgb_img, dtype=np.float32)
     overlay_arr = np.clip(0.58 * orig_arr + 0.42 * heatmap_rgb.astype(np.float32), 0, 255).astype(np.uint8)
     overlay_img = Image.fromarray(overlay_arr)
 
@@ -102,6 +105,7 @@ def run_gradcam_inference(
         "confidence": round(float(probs[pred_idx]), 4),
         "probabilities": {c: round(float(p), 4) for c, p in zip(class_names, probs)},
         "target_layer": target_layer_name,
+        "is_constant_heatmap": is_constant_heatmap,
         "heatmap_png": _pil_to_png_bytes(heatmap_img),
         "overlay_png": _pil_to_png_bytes(overlay_img),
         "explanation": (

@@ -68,7 +68,7 @@ def get_vision_models_info(db: Session = Depends(get_db), _: User = Depends(get_
             },
             {
                 "task_type": "object_detection",
-                "name": "FasterRCNN-MobileNetV3-Large-320-FPN",
+                "name": "FasterRCNN-ResNet50-FPN-v2",
                 "purpose": "Pretrained object detection for vehicles (car, motorcycle, bus, truck, bicycle), people, and traffic control.",
                 "dataset_source": "COCO 2017 (TorchVision DEFAULT weights)",
                 "labels": ["person", "bicycle", "car", "motorcycle", "bus", "truck", "traffic light", "stop sign"],

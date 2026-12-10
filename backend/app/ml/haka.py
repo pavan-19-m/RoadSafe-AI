@@ -24,6 +24,9 @@ class HAKAModel(nn.Module):
         grid_size: int = 5,
         spline_order: int = 3,
         reconstruction_weight: float = 0.15,
+        use_autoencoder: bool = True,
+        use_attention: bool = True,
+        use_residual: bool = False,
     ):
         super().__init__()
         self.input_dim = input_dim
@@ -33,10 +36,15 @@ class HAKAModel(nn.Module):
         self.grid_size = grid_size
         self.spline_order = spline_order
         self.reconstruction_weight = reconstruction_weight
+        self.use_autoencoder = use_autoencoder
+        self.use_attention = use_attention
+        self.use_residual = use_residual
 
-        self.autoencoder = Autoencoder(input_dim=input_dim, latent_dim=latent_dim)
-        self.attention = LatentFeatureAttention(latent_dim=latent_dim)
-        self.kan1 = KANLinear(latent_dim, kan_hidden_dim, grid_size=grid_size, spline_order=spline_order)
+        effective_dim = latent_dim if use_autoencoder else input_dim
+        self.autoencoder = Autoencoder(input_dim=input_dim, latent_dim=latent_dim) if use_autoencoder else None
+        self.attention = LatentFeatureAttention(latent_dim=effective_dim) if use_attention else None
+        self.residual_proj = nn.Linear(input_dim, kan_hidden_dim) if use_residual else None
+        self.kan1 = KANLinear(effective_dim, kan_hidden_dim, grid_size=grid_size, spline_order=spline_order)
         self.norm1 = nn.LayerNorm(kan_hidden_dim)
         self.kan2 = KANLinear(kan_hidden_dim, kan_hidden_dim, grid_size=grid_size, spline_order=spline_order)
         self.norm2 = nn.LayerNorm(kan_hidden_dim)
@@ -48,10 +56,20 @@ class HAKAModel(nn.Module):
         )
 
     def forward(self, x: torch.Tensor) -> dict:
-        z, x_rec = self.autoencoder(x)
-        z_attn, attn_weights = self.attention(z)
+        if self.autoencoder is not None:
+            z, x_rec = self.autoencoder(x)
+        else:
+            z, x_rec = x, x
+
+        if self.attention is not None:
+            z_attn, attn_weights = self.attention(z)
+        else:
+            z_attn, attn_weights = z, torch.ones_like(z) / max(z.shape[-1], 1)
+
         h = self.norm1(self.kan1(z_attn))
         h = self.norm2(self.kan2(h))
+        if self.residual_proj is not None:
+            h = h + self.residual_proj(x)
         logits = self.classifier(h)
         probs = F.softmax(logits, dim=-1)
         return {
@@ -75,8 +93,12 @@ class HAKAModel(nn.Module):
     def compute_loss(self, x: torch.Tensor, y: torch.Tensor, class_weights: torch.Tensor = None) -> dict:
         out = self.forward(x)
         cls_loss = F.cross_entropy(out["logits"], y, weight=class_weights)
-        rec_loss = F.mse_loss(out["x_reconstructed"], x)
-        total_loss = cls_loss + self.reconstruction_weight * rec_loss
+        if self.autoencoder is not None:
+            rec_loss = F.mse_loss(out["x_reconstructed"], x)
+            total_loss = cls_loss + self.reconstruction_weight * rec_loss
+        else:
+            rec_loss = torch.zeros((), device=x.device, dtype=x.dtype)
+            total_loss = cls_loss
         return {
             "total_loss": total_loss,
             "classification_loss": cls_loss,

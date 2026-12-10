@@ -1,0 +1,665 @@
+{
+  "majority_baseline": {
+    "accuracy": 0.8458,
+    "balanced_accuracy": 0.3333,
+    "macro_precision": 0.2819,
+    "macro_recall": 0.3333,
+    "macro_f1": 0.3055,
+    "weighted_f1": 0.7751,
+    "per_class": {
+      "Minor": {
+        "precision": 0.8458,
+        "recall": 1.0,
+        "f1": 0.9164,
+        "support": 1563
+      },
+      "Serious": {
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "support": 262
+      },
+      "Fatal": {
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "support": 23
+      }
+    },
+    "confusion_matrix": [
+      [
+        1563,
+        0,
+        0
+      ],
+      [
+        262,
+        0,
+        0
+      ],
+      [
+        23,
+        0,
+        0
+      ]
+    ],
+    "test_samples": 1848,
+    "majority_class": "Minor"
+  },
+  "logistic_regression": {
+    "accuracy": 0.5373,
+    "balanced_accuracy": 0.4822,
+    "macro_precision": 0.3809,
+    "macro_recall": 0.4822,
+    "macro_f1": 0.3428,
+    "weighted_f1": 0.6236,
+    "per_class": {
+      "Minor": {
+        "precision": 0.8947,
+        "recall": 0.5598,
+        "f1": 0.6887,
+        "support": 1563
+      },
+      "Serious": {
+        "precision": 0.2193,
+        "recall": 0.4084,
+        "f1": 0.2853,
+        "support": 262
+      },
+      "Fatal": {
+        "precision": 0.0288,
+        "recall": 0.4783,
+        "f1": 0.0543,
+        "support": 23
+      }
+    },
+    "confusion_matrix": [
+      [
+        875,
+        377,
+        311
+      ],
+      [
+        95,
+        107,
+        60
+      ],
+      [
+        8,
+        4,
+        11
+      ]
+    ],
+    "test_samples": 1848,
+    "calibration": {
+      "brier_score": 0.5999,
+      "ece": 0.0872
+    },
+    "val_macro_f1": 0.3198,
+    "training_time_sec": 43.3935,
+    "inference_time_ms_per_sample": 0.00068,
+    "parameter_count": 519,
+    "majority_baseline": {
+      "accuracy": 0.8458,
+      "balanced_accuracy": 0.3333,
+      "macro_precision": 0.2819,
+      "macro_recall": 0.3333,
+      "macro_f1": 0.3055,
+      "weighted_f1": 0.7751,
+      "per_class": {
+        "Minor": {
+          "precision": 0.8458,
+          "recall": 1.0,
+          "f1": 0.9164,
+          "support": 1563
+        },
+        "Serious": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "support": 262
+        },
+        "Fatal": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "support": 23
+        }
+      },
+      "confusion_matrix": [
+        [
+          1563,
+          0,
+          0
+        ],
+        [
+          262,
+          0,
+          0
+        ],
+        [
+          23,
+          0,
+          0
+        ]
+      ],
+      "test_samples": 1848,
+      "majority_class": "Minor"
+    }
+  },
+  "gradient_boosting": {
+    "accuracy": 0.5996,
+    "balanced_accuracy": 0.4866,
+    "macro_precision": 0.3827,
+    "macro_recall": 0.4866,
+    "macro_f1": 0.3683,
+    "weighted_f1": 0.6651,
+    "per_class": {
+      "Minor": {
+        "precision": 0.8865,
+        "recall": 0.6296,
+        "f1": 0.7363,
+        "support": 1563
+      },
+      "Serious": {
+        "precision": 0.2195,
+        "recall": 0.4389,
+        "f1": 0.2926,
+        "support": 262
+      },
+      "Fatal": {
+        "precision": 0.0421,
+        "recall": 0.3913,
+        "f1": 0.0759,
+        "support": 23
+      }
+    },
+    "confusion_matrix": [
+      [
+        984,
+        406,
+        173
+      ],
+      [
+        115,
+        115,
+        32
+      ],
+      [
+        11,
+        3,
+        9
+      ]
+    ],
+    "test_samples": 1848,
+    "calibration": {
+      "brier_score": 0.5272,
+      "ece": 0.0958
+    },
+    "val_macro_f1": 0.3784,
+    "training_time_sec": 1.1239,
+    "inference_time_ms_per_sample": 0.00486,
+    "parameter_count": 19,
+    "majority_baseline": {
+      "accuracy": 0.8458,
+      "balanced_accuracy": 0.3333,
+      "macro_precision": 0.2819,
+      "macro_recall": 0.3333,
+      "macro_f1": 0.3055,
+      "weighted_f1": 0.7751,
+      "per_class": {
+        "Minor": {
+          "precision": 0.8458,
+          "recall": 1.0,
+          "f1": 0.9164,
+          "support": 1563
+        },
+        "Serious": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "support": 262
+        },
+        "Fatal": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "support": 23
+        }
+      },
+      "confusion_matrix": [
+        [
+          1563,
+          0,
+          0
+        ],
+        [
+          262,
+          0,
+          0
+        ],
+        [
+          23,
+          0,
+          0
+        ]
+      ],
+      "test_samples": 1848,
+      "majority_class": "Minor"
+    }
+  },
+  "standalone_kan": {
+    "accuracy": 0.822,
+    "balanced_accuracy": 0.3663,
+    "macro_precision": 0.4014,
+    "macro_recall": 0.3663,
+    "macro_f1": 0.3708,
+    "weighted_f1": 0.7918,
+    "per_class": {
+      "Minor": {
+        "precision": 0.8594,
+        "recall": 0.9463,
+        "f1": 0.9007,
+        "support": 1563
+      },
+      "Serious": {
+        "precision": 0.3448,
+        "recall": 0.1527,
+        "f1": 0.2116,
+        "support": 262
+      },
+      "Fatal": {
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "support": 23
+      }
+    },
+    "confusion_matrix": [
+      [
+        1479,
+        75,
+        9
+      ],
+      [
+        220,
+        40,
+        2
+      ],
+      [
+        22,
+        1,
+        0
+      ]
+    ],
+    "test_samples": 1848,
+    "calibration": {
+      "brier_score": 0.326,
+      "ece": 0.1775
+    },
+    "best_val_loss": 0.7955,
+    "training_time_sec": 23.1795,
+    "inference_time_ms_per_sample": 0.0544,
+    "parameter_count": 42048,
+    "majority_baseline": {
+      "accuracy": 0.8458,
+      "balanced_accuracy": 0.3333,
+      "macro_precision": 0.2819,
+      "macro_recall": 0.3333,
+      "macro_f1": 0.3055,
+      "weighted_f1": 0.7751,
+      "per_class": {
+        "Minor": {
+          "precision": 0.8458,
+          "recall": 1.0,
+          "f1": 0.9164,
+          "support": 1563
+        },
+        "Serious": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "support": 262
+        },
+        "Fatal": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "support": 23
+        }
+      },
+      "confusion_matrix": [
+        [
+          1563,
+          0,
+          0
+        ],
+        [
+          262,
+          0,
+          0
+        ],
+        [
+          23,
+          0,
+          0
+        ]
+      ],
+      "test_samples": 1848,
+      "majority_class": "Minor"
+    }
+  },
+  "haka": {
+    "accuracy": 0.8285,
+    "balanced_accuracy": 0.3689,
+    "macro_precision": 0.4027,
+    "macro_recall": 0.3689,
+    "macro_f1": 0.3723,
+    "weighted_f1": 0.7953,
+    "per_class": {
+      "Minor": {
+        "precision": 0.8604,
+        "recall": 0.9539,
+        "f1": 0.9047,
+        "support": 1563
+      },
+      "Serious": {
+        "precision": 0.3478,
+        "recall": 0.1527,
+        "f1": 0.2122,
+        "support": 262
+      },
+      "Fatal": {
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "support": 23
+      }
+    },
+    "confusion_matrix": [
+      [
+        1491,
+        72,
+        0
+      ],
+      [
+        222,
+        40,
+        0
+      ],
+      [
+        20,
+        3,
+        0
+      ]
+    ],
+    "test_samples": 1848,
+    "calibration": {
+      "brier_score": 0.3123,
+      "ece": 0.1636
+    },
+    "best_val_loss": 0.816,
+    "training_time_sec": 22.7409,
+    "inference_time_ms_per_sample": 0.02255,
+    "parameter_count": 44584,
+    "majority_baseline": {
+      "accuracy": 0.8458,
+      "balanced_accuracy": 0.3333,
+      "macro_precision": 0.2819,
+      "macro_recall": 0.3333,
+      "macro_f1": 0.3055,
+      "weighted_f1": 0.7751,
+      "per_class": {
+        "Minor": {
+          "precision": 0.8458,
+          "recall": 1.0,
+          "f1": 0.9164,
+          "support": 1563
+        },
+        "Serious": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "support": 262
+        },
+        "Fatal": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "support": 23
+        }
+      },
+      "confusion_matrix": [
+        [
+          1563,
+          0,
+          0
+        ],
+        [
+          262,
+          0,
+          0
+        ],
+        [
+          23,
+          0,
+          0
+        ]
+      ],
+      "test_samples": 1848,
+      "majority_class": "Minor"
+    }
+  },
+  "ablation_ae_kan": {
+    "accuracy": 0.8425,
+    "balanced_accuracy": 0.3628,
+    "macro_precision": 0.4323,
+    "macro_recall": 0.3628,
+    "macro_f1": 0.3635,
+    "weighted_f1": 0.7978,
+    "per_class": {
+      "Minor": {
+        "precision": 0.8575,
+        "recall": 0.9776,
+        "f1": 0.9136,
+        "support": 1563
+      },
+      "Serious": {
+        "precision": 0.4394,
+        "recall": 0.1107,
+        "f1": 0.1768,
+        "support": 262
+      },
+      "Fatal": {
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "support": 23
+      }
+    },
+    "confusion_matrix": [
+      [
+        1528,
+        35,
+        0
+      ],
+      [
+        233,
+        29,
+        0
+      ],
+      [
+        21,
+        2,
+        0
+      ]
+    ],
+    "test_samples": 1848,
+    "calibration": {
+      "brier_score": 0.3105,
+      "ece": 0.1801
+    },
+    "training_time_sec": 15.656,
+    "inference_time_ms_per_sample": 0.0164,
+    "parameter_count": 43151
+  },
+  "ablation_attn_kan": {
+    "accuracy": 0.8425,
+    "balanced_accuracy": 0.3596,
+    "macro_precision": 0.4299,
+    "macro_recall": 0.3596,
+    "macro_f1": 0.3584,
+    "weighted_f1": 0.7957,
+    "per_class": {
+      "Minor": {
+        "precision": 0.8563,
+        "recall": 0.9795,
+        "f1": 0.9138,
+        "support": 1563
+      },
+      "Serious": {
+        "precision": 0.4333,
+        "recall": 0.0992,
+        "f1": 0.1615,
+        "support": 262
+      },
+      "Fatal": {
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "support": 23
+      }
+    },
+    "confusion_matrix": [
+      [
+        1531,
+        32,
+        0
+      ],
+      [
+        236,
+        26,
+        0
+      ],
+      [
+        21,
+        2,
+        0
+      ]
+    ],
+    "test_samples": 1848,
+    "calibration": {
+      "brier_score": 0.3016,
+      "ece": 0.1647
+    },
+    "training_time_sec": 33.4297,
+    "inference_time_ms_per_sample": 0.17091,
+    "parameter_count": 79344
+  },
+  "ablation_haka_z16": {
+    "accuracy": 0.8187,
+    "balanced_accuracy": 0.3682,
+    "macro_precision": 0.3876,
+    "macro_recall": 0.3682,
+    "macro_f1": 0.3707,
+    "weighted_f1": 0.791,
+    "per_class": {
+      "Minor": {
+        "precision": 0.8622,
+        "recall": 0.9405,
+        "f1": 0.8996,
+        "support": 1563
+      },
+      "Serious": {
+        "precision": 0.3007,
+        "recall": 0.1641,
+        "f1": 0.2123,
+        "support": 262
+      },
+      "Fatal": {
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "support": 23
+      }
+    },
+    "confusion_matrix": [
+      [
+        1470,
+        93,
+        0
+      ],
+      [
+        219,
+        43,
+        0
+      ],
+      [
+        16,
+        7,
+        0
+      ]
+    ],
+    "test_samples": 1848,
+    "calibration": {
+      "brier_score": 0.3132,
+      "ece": 0.1449
+    },
+    "training_time_sec": 19.5753,
+    "inference_time_ms_per_sample": 0.01717,
+    "parameter_count": 38760
+  },
+  "ablation_haka_z32_res": {
+    "accuracy": 0.8501,
+    "balanced_accuracy": 0.3562,
+    "macro_precision": 0.4811,
+    "macro_recall": 0.3562,
+    "macro_f1": 0.3512,
+    "weighted_f1": 0.7961,
+    "per_class": {
+      "Minor": {
+        "precision": 0.855,
+        "recall": 0.9923,
+        "f1": 0.9186,
+        "support": 1563
+      },
+      "Serious": {
+        "precision": 0.5882,
+        "recall": 0.0763,
+        "f1": 0.1351,
+        "support": 262
+      },
+      "Fatal": {
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "support": 23
+      }
+    },
+    "confusion_matrix": [
+      [
+        1551,
+        12,
+        0
+      ],
+      [
+        242,
+        20,
+        0
+      ],
+      [
+        21,
+        2,
+        0
+      ]
+    ],
+    "test_samples": 1848,
+    "calibration": {
+      "brier_score": 0.3185,
+      "ece": 0.2016
+    },
+    "training_time_sec": 19.3306,
+    "inference_time_ms_per_sample": 0.0273,
+    "parameter_count": 48736
+  }
+}

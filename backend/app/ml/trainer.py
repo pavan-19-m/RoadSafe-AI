@@ -10,7 +10,7 @@ import torch.nn.functional as F
 from torch.utils.data import DataLoader, TensorDataset
 from sklearn.utils.class_weight import compute_class_weight
 
-from .evaluator import evaluate_predictions
+from .evaluator import evaluate_majority_baseline, evaluate_predictions
 from .haka import HAKAModel
 from .kan import StandaloneKAN
 from .preprocessing import PreparedSplits
@@ -68,13 +68,24 @@ def train_single_tabular_model(
     if model_type == "logistic_regression":
         if progress_cb:
             progress_cb(0.2, "Fitting Logistic Regression (balanced multiclass)...", None)
+        t_fit = time.perf_counter()
         model = build_logistic_regression(random_seed=seed, c_reg=float(config.get("c_reg", 1.0)))
         model.fit(X_train, y_train)
+        train_time = round(time.perf_counter() - t_fit, 4)
+
         val_pred = model.predict(X_val)
         val_metrics = evaluate_predictions(y_val, val_pred)
-        test_pred = model.predict(X_test)
-        test_metrics = evaluate_predictions(y_test, test_pred)
+        t_inf = time.perf_counter()
+        test_proba = model.predict_proba(X_test)
+        test_pred = np.argmax(test_proba, axis=-1)
+        inf_ms = round((time.perf_counter() - t_inf) * 1000.0 / max(len(X_test), 1), 5)
+
+        test_metrics = evaluate_predictions(y_test, test_pred, y_proba=test_proba)
         test_metrics["val_macro_f1"] = val_metrics["macro_f1"]
+        test_metrics["training_time_sec"] = train_time
+        test_metrics["inference_time_ms_per_sample"] = inf_ms
+        test_metrics["parameter_count"] = int(model.coef_.size + model.intercept_.size)
+        test_metrics["majority_baseline"] = evaluate_majority_baseline(y_train, y_test)
         artifact_bytes = serialize_joblib(model)
         architecture = "Multiclass LogisticRegression (L-BFGS, balanced)"
         display_name = "Logistic Regression"
@@ -82,6 +93,7 @@ def train_single_tabular_model(
     elif model_type == "gradient_boosting":
         if progress_cb:
             progress_cb(0.2, "Fitting HistGradientBoostingClassifier...", None)
+        t_fit = time.perf_counter()
         model = build_gradient_boosting(
             random_seed=seed,
             learning_rate=float(config.get("gb_learning_rate", 0.08)),
@@ -89,11 +101,21 @@ def train_single_tabular_model(
             max_depth=int(config.get("gb_max_depth", 6)),
         )
         model.fit(X_train, y_train)
+        train_time = round(time.perf_counter() - t_fit, 4)
+
         val_pred = model.predict(X_val)
         val_metrics = evaluate_predictions(y_val, val_pred)
-        test_pred = model.predict(X_test)
-        test_metrics = evaluate_predictions(y_test, test_pred)
+        t_inf = time.perf_counter()
+        test_proba = model.predict_proba(X_test)
+        test_pred = np.argmax(test_proba, axis=-1)
+        inf_ms = round((time.perf_counter() - t_inf) * 1000.0 / max(len(X_test), 1), 5)
+
+        test_metrics = evaluate_predictions(y_test, test_pred, y_proba=test_proba)
         test_metrics["val_macro_f1"] = val_metrics["macro_f1"]
+        test_metrics["training_time_sec"] = train_time
+        test_metrics["inference_time_ms_per_sample"] = inf_ms
+        test_metrics["parameter_count"] = int(getattr(model, "n_iter_", 0))
+        test_metrics["majority_baseline"] = evaluate_majority_baseline(y_train, y_test)
         artifact_bytes = serialize_joblib(model)
         architecture = "HistGradientBoostingClassifier (sklearn)"
         display_name = "Gradient Boosting"
@@ -202,9 +224,17 @@ def train_single_tabular_model(
                 break
 
         model.load_state_dict(best_state)
-        test_pred = model.predict(X_test)
-        test_metrics = evaluate_predictions(y_test, test_pred)
+        t_inf = time.perf_counter()
+        test_proba = model.predict_proba(X_test)
+        test_pred = np.argmax(test_proba, axis=-1)
+        inf_ms = round((time.perf_counter() - t_inf) * 1000.0 / max(len(X_test), 1), 5)
+
+        test_metrics = evaluate_predictions(y_test, test_pred, y_proba=test_proba)
         test_metrics["best_val_loss"] = round(best_val_loss, 4)
+        test_metrics["training_time_sec"] = round(time.perf_counter() - t0, 4)
+        test_metrics["inference_time_ms_per_sample"] = inf_ms
+        test_metrics["parameter_count"] = int(sum(p.numel() for p in model.parameters()))
+        test_metrics["majority_baseline"] = evaluate_majority_baseline(y_train, y_test)
 
         ckpt = {
             "model_type": model_type,

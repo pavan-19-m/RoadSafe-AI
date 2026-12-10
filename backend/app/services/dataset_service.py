@@ -198,3 +198,89 @@ def compute_dataset_eda(db: Session, dataset_id: str, feature: Optional[str] = N
         "correlation_matrix": corr_matrix,
         "disclaimer": "Exploratory statistics reflect observed associations in the dataset and do not imply causation.",
     }
+
+
+def compute_dataset_hotspots(db: Session, dataset_id: str) -> dict:
+    """Aggregates real geographic or road-area severity hotspots without inventing coordinates."""
+    ds = get_dataset_or_404(db, dataset_id)
+    raw_bytes = get_storage().get_bytes(ds.file_path)
+    df = pd.read_csv(io.BytesIO(raw_bytes))
+    df_clean, _ = clean_and_validate_dataframe(df, target_column=ds.target_column)
+    df_clean["severity_label"] = df_clean["__target__"].map(REVERSE_LABEL_MAPPING)
+
+    city_hotspots: List[dict] = []
+    corridors: List[dict] = []
+
+    if "city" in df_clean.columns:
+        has_coords = "latitude" in df_clean.columns and "longitude" in df_clean.columns
+        for city, grp in df_clean.groupby("city"):
+            total = int(len(grp))
+            fatal = int((grp["__target__"] == 2).sum())
+            serious = int((grp["__target__"] == 1).sum())
+            minor = int((grp["__target__"] == 0).sum())
+            entry = {
+                "location": str(city),
+                "total_accidents": total,
+                "fatal_count": fatal,
+                "serious_count": serious,
+                "minor_count": minor,
+                "fatal_rate_pct": round(fatal / max(total, 1) * 100.0, 2),
+                "latitude": round(float(grp["latitude"].mean()), 4) if has_coords else None,
+                "longitude": round(float(grp["longitude"].mean()), 4) if has_coords else None,
+            }
+            city_hotspots.append(entry)
+        if "road_type" in df_clean.columns:
+            for (city, rtype), grp in df_clean.groupby(["city", "road_type"]):
+                total = int(len(grp))
+                fatal = int((grp["__target__"] == 2).sum())
+                corridors.append({
+                    "corridor": f"{city} — {rtype}",
+                    "total_accidents": total,
+                    "fatal_count": fatal,
+                    "fatal_rate_pct": round(fatal / max(total, 1) * 100.0, 2),
+                })
+    elif "area_accident_occured" in df_clean.columns:
+        for area, grp in df_clean.groupby("area_accident_occured"):
+            total = int(len(grp))
+            fatal = int((grp["__target__"] == 2).sum())
+            serious = int((grp["__target__"] == 1).sum())
+            minor = int((grp["__target__"] == 0).sum())
+            city_hotspots.append({
+                "location": str(area).strip(),
+                "total_accidents": total,
+                "fatal_count": fatal,
+                "serious_count": serious,
+                "minor_count": minor,
+                "fatal_rate_pct": round(fatal / max(total, 1) * 100.0, 2),
+                "latitude": None,
+                "longitude": None,
+            })
+        if "road_allignment" in df_clean.columns:
+            for (area, align), grp in df_clean.groupby(["area_accident_occured", "road_allignment"]):
+                total = int(len(grp))
+                if total < 10:
+                    continue
+                fatal = int((grp["__target__"] == 2).sum())
+                corridors.append({
+                    "corridor": f"{str(area).strip()} — {str(align).strip()}",
+                    "total_accidents": total,
+                    "fatal_count": fatal,
+                    "fatal_rate_pct": round(fatal / max(total, 1) * 100.0, 2),
+                })
+
+    city_hotspots.sort(key=lambda x: (x["fatal_rate_pct"], x["total_accidents"]), reverse=True)
+    corridors.sort(key=lambda x: (x["fatal_rate_pct"], x["total_accidents"]), reverse=True)
+
+    return {
+        "dataset_id": ds.id,
+        "dataset_name": ds.name,
+        "is_synthetic": ds.is_synthetic,
+        "has_coordinates": any(h["latitude"] is not None for h in city_hotspots),
+        "location_hotspots": city_hotspots[:20],
+        "high_risk_corridors": corridors[:20],
+        "disclaimer": (
+            "Synthetic dataset warning: geographic values are uniform/simulated."
+            if ds.is_synthetic
+            else "Aggregated strictly from observed dataset location/area columns; no coordinates are fabricated."
+        ),
+    }

@@ -22,6 +22,7 @@ class LatentFeatureAttention(nn.Module):
         self.k_proj = nn.Linear(1, self.d_k)
         self.v_proj = nn.Linear(1, self.d_k)
         self.out_proj = nn.Linear(self.d_k, 1)
+        self.feature_pos_embed = nn.Parameter(torch.randn(1, latent_dim, self.d_k) * 0.02)
 
         self.gate = nn.Sequential(
             nn.Linear(latent_dim, latent_dim),
@@ -33,8 +34,8 @@ class LatentFeatureAttention(nn.Module):
     def forward(self, z: torch.Tensor) -> tuple[torch.Tensor, torch.Tensor]:
         # z: (B, D) -> tokens (B, D, 1)
         tokens = z.unsqueeze(-1)
-        q = self.q_proj(tokens)  # (B, D, d_k)
-        k = self.k_proj(tokens)
+        q = self.q_proj(tokens) + self.feature_pos_embed  # (B, D, d_k)
+        k = self.k_proj(tokens) + self.feature_pos_embed
         v = self.v_proj(tokens)
 
         scores = torch.matmul(q, k.transpose(-2, -1)) / math.sqrt(self.d_k)  # (B, D, D)
