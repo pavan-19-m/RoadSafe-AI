@@ -1,5 +1,6 @@
 """Report generation & download routes (/api/v1/reports)."""
 
+import csv
 import io
 from fastapi import APIRouter, Depends, Query
 from fastapi.responses import StreamingResponse
@@ -76,10 +77,22 @@ def get_report(report_id: str, db: Session = Depends(get_db), _: User = Depends(
 
 
 @router.get("/{report_id}/download")
-def download_report(report_id: str, db: Session = Depends(get_db), _: User = Depends(get_current_user)):
+def download_report(report_id: str, output_format: str = Query("markdown", pattern="^(markdown|csv)$"),
+                    db: Session = Depends(get_db), _: User = Depends(get_current_user)):
     r = db.query(Report).filter(Report.id == report_id).first()
     if not r:
         raise NotFoundError("Report not found")
+    if output_format == "csv":
+        output = io.StringIO()
+        writer = csv.writer(output)
+        writer.writerow(["model", "version", "training_job", "comparison_run", "accuracy", "macro_f1", "weighted_f1", "evaluation_rows"])
+        for model in r.summary_data.get("models", []):
+            metrics = model.get("metrics", {})
+            writer.writerow([model.get("name"), model.get("version"), model.get("training_job_id"),
+                             metrics.get("comparison_id"), metrics.get("accuracy"), metrics.get("macro_f1"),
+                             metrics.get("weighted_f1"), metrics.get("test_samples")])
+        return StreamingResponse(iter([output.getvalue()]), media_type="text/csv",
+                                 headers={"Content-Disposition": f'attachment; filename="roadsafe_report_{r.id[:8]}.csv"'})
     data = get_storage().get_bytes(r.file_path)
     return StreamingResponse(
         io.BytesIO(data),

@@ -1,8 +1,7 @@
-import React, { useState } from "react";
+import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, Legend } from "recharts";
-import { Play, Square } from "lucide-react";
-import { apiRequest, ApiError } from "../lib/api";
+import { apiRequest } from "../lib/api";
 import { useAuth } from "../lib/auth";
 import { EmptyState, ErrorAlert, LoadingSkeleton, PageHeader, StatusBadge } from "../components/UiPrimitives";
 
@@ -13,7 +12,10 @@ interface ModelItem {
   architecture: string;
   version: number;
   status: string;
+  created_at: string;
   training_duration_sec?: number;
+  training_job_id?: string;
+  configuration?: { datasets?: Array<{ name: string; source_kind: string }> };
   metrics: {
     accuracy?: number;
     macro_f1?: number;
@@ -25,132 +27,49 @@ interface ModelItem {
   };
 }
 
-interface JobItem {
-  id: string;
-  model_type: string;
-  status: string;
-  progress: number;
-  logs: string[];
-  error_message?: string | null;
-}
-
-export function ModelsPage() {
+export function ModelsPage({ mode = "comparison" }: { mode?: "comparison" | "registry" }) {
   const { user } = useAuth();
   const qc = useQueryClient();
-  const [datasetId, setDatasetId] = useState("");
-  const [epochs, setEpochs] = useState(12);
-  const [lr, setLr] = useState(0.001);
+  const [comparison, setComparison] = useState("");
   const [err, setErr] = useState<string | null>(null);
-
-  const { data: datasets } = useQuery({
-    queryKey: ["datasets"],
-    queryFn: () => apiRequest<Array<{ id: string; name: string }>>("/datasets"),
-  });
-
   const { data: models, isLoading } = useQuery({
     queryKey: ["models"],
     queryFn: () => apiRequest<ModelItem[]>("/models"),
   });
-
-  const { data: jobs } = useQuery({
-    queryKey: ["training-jobs"],
-    queryFn: () => apiRequest<JobItem[]>("/training"),
-    refetchInterval: 4000,
-  });
-
   const tabularModels = (models || []).filter((m) =>
-    ["logistic_regression", "gradient_boosting", "standalone_kan", "haka"].includes(m.model_type)
+    ["logistic_regression", "gradient_boosting", "standalone_kan", "haka", "majority", "random_forest", "haka_no_autoencoder", "haka_no_attention", "haka_no_kan"].includes(m.model_type)
   );
 
-  const chartData = tabularModels.map((m) => ({
+  const comparisons = Array.from(new Set(tabularModels.map((model) => model.training_job_id).filter(Boolean)));
+  const comparisonId = comparison || comparisons[0];
+  const chartData = tabularModels.filter((model) => comparisonId && model.training_job_id === comparisonId).map((m) => ({
     name: `${m.name} v${m.version}`,
-    Accuracy: m.metrics?.accuracy ?? 0,
-    MacroF1: m.metrics?.macro_f1 ?? 0,
-    WeightedF1: m.metrics?.weighted_f1 ?? 0,
+    Accuracy: m.metrics?.accuracy,
+    MacroF1: m.metrics?.macro_f1,
+    WeightedF1: m.metrics?.weighted_f1,
   }));
-
-  const handleStartTraining = async (e: React.FormEvent) => {
-    e.preventDefault();
-    const targetDs = datasetId || datasets?.[0]?.id;
-    if (!targetDs) return;
-    setErr(null);
-    try {
-      await apiRequest("/training", {
-        method: "POST",
-        body: JSON.stringify({
-          dataset_id: targetDs,
-          model_types: ["logistic_regression", "gradient_boosting", "standalone_kan", "haka"],
-          epochs,
-          learning_rate: lr,
-        }),
-      });
-      await qc.invalidateQueries({ queryKey: ["training-jobs"] });
-    } catch (error) {
-      setErr(error instanceof ApiError ? error.message : "Failed to start training");
-    }
-  };
-
-  const handleCancel = async (id: string) => {
-    await apiRequest(`/training/${id}/cancel`, { method: "POST" });
-    await qc.invalidateQueries({ queryKey: ["training-jobs"] });
-  };
 
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Model Training, Registry &amp; Evaluation"
-        subtitle="Compare Logistic Regression, HistGradientBoosting, Standalone KAN, and HAKA on the held-out test split."
+        title={mode === "registry" ? "Model Registry" : "Model Comparison"}
+        subtitle={mode === "registry" ? "Inspect checkpoints and activate a version. Activate an earlier version to roll back." : "Compare versions evaluated on the same testing records."}
       />
 
       {err && <ErrorAlert message={err} />}
 
-      {(user?.role === "ADMIN" || user?.role === "ANALYST") && datasets && datasets.length > 0 && (
-        <form onSubmit={handleStartTraining} className="grid gap-3 rounded-xl border border-slate-800 bg-slate-900/70 p-4 sm:grid-cols-4">
-          <select
-            value={datasetId || datasets[0].id}
-            onChange={(e) => setDatasetId(e.target.value)}
-            className="rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-xs text-slate-100"
-          >
-            {datasets.map((d) => (
-              <option key={d.id} value={d.id}>{d.name}</option>
-            ))}
-          </select>
-          <input
-            type="number"
-            min={3}
-            max={50}
-            value={epochs}
-            onChange={(e) => setEpochs(Number(e.target.value))}
-            className="rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-xs text-slate-100"
-            aria-label="Epochs"
-          />
-          <input
-            type="number"
-            step="0.0005"
-            min={0.0001}
-            max={0.05}
-            value={lr}
-            onChange={(e) => setLr(Number(e.target.value))}
-            className="rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-xs text-slate-100"
-            aria-label="Learning Rate"
-          />
-          <button
-            type="submit"
-            className="inline-flex items-center justify-center gap-2 rounded-lg bg-teal-600 px-3 py-2 text-xs font-semibold text-white hover:bg-teal-500"
-          >
-            <Play className="h-3.5 w-3.5" /> Train All 4 Models
-          </button>
-        </form>
-      )}
-
       {isLoading ? (
         <LoadingSkeleton rows={4} />
-      ) : tabularModels.length === 0 ? (
-        <EmptyState title="No trained models yet" description="Start a training job above to evaluate all 4 tabular models." />
+      ) : !models?.length ? (
+        <EmptyState title="No trained models yet" description="Start a training job to evaluate the tabular models together." />
       ) : (
         <>
-          <div className="rounded-xl border border-slate-800 bg-slate-900/70 p-4">
+          {mode === "comparison" && <div className="rounded-xl border border-slate-800 bg-slate-900/70 p-4">
             <h2 className="mb-4 text-sm font-semibold text-slate-200">Test Set Benchmark Comparison</h2>
+            <label>Benchmark run <select className="bg-slate-950 p-2" value={comparisonId ?? ""} onChange={(e) => setComparison(e.target.value)}>
+              {comparisons.map((id) => <option key={id} value={id}>{id}</option>)}
+            </select></label>
+            {!chartData.length && <p>Run a common-split benchmark to compare model versions here.</p>}
             <div className="h-72">
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={chartData}>
@@ -164,7 +83,7 @@ export function ModelsPage() {
                 </BarChart>
               </ResponsiveContainer>
             </div>
-          </div>
+          </div>}
 
           <div className="overflow-x-auto rounded-xl border border-slate-800 bg-slate-900/70">
             <table className="w-full text-left text-xs">
@@ -180,18 +99,37 @@ export function ModelsPage() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-800/70">
-                {models?.map((m) => (
+                {(mode === "registry" ? models : tabularModels.filter((model) => model.training_job_id === comparisonId || !comparisonId)).map((m) => (
                   <tr key={m.id}>
                     <td className="px-4 py-3 font-medium text-slate-100">
                       <div>{m.name}</div>
                       <div className="text-[11px] text-slate-400">{m.architecture}</div>
+                      {mode === "registry" && <p className="text-[11px] text-slate-400">{new Date(m.created_at).toLocaleDateString()}
+                        {m.training_job_id && <> · <a className="underline" href="/experiments">Experiment {m.training_job_id.slice(0, 8)}</a></>}
+                      </p>}
+                      {m.configuration?.datasets?.length ? <div className="text-[11px] text-slate-400">
+                        {m.configuration.datasets.map((dataset) => `${dataset.name} (${dataset.source_kind})`).join(", ")}
+                      </div> : null}
+                      {m.metrics && <details><summary>Evaluation details</summary>
+                        <pre className="max-h-48 max-w-xs overflow-auto">{JSON.stringify(m.metrics, null, 2)}</pre>
+                      </details>}
                     </td>
                     <td className="px-4 py-3 text-slate-300">v{m.version}</td>
                     <td className="px-4 py-3 text-slate-200">{m.metrics?.accuracy?.toFixed(4) ?? "N/A"}</td>
                     <td className="px-4 py-3 font-semibold text-teal-300">{m.metrics?.macro_f1?.toFixed(4) ?? "N/A"}</td>
                     <td className="px-4 py-3 text-slate-200">{m.metrics?.weighted_f1?.toFixed(4) ?? "N/A"}</td>
                     <td className="px-4 py-3 text-slate-400">{m.metrics?.test_samples ?? "N/A"}</td>
-                    <td className="px-4 py-3"><StatusBadge status={m.status} /></td>
+                    <td className="px-4 py-3"><StatusBadge status={m.status} />
+                      {mode === "registry" && <ArtifactCheck id={m.id} />}
+                      {mode === "registry" && user?.role === "ADMIN" && m.status === "INACTIVE" && <button className="ml-2 underline" onClick={async () => {
+                        try {
+                          await apiRequest(`/models/${m.id}/status?status_value=ACTIVE`, { method: "PATCH" });
+                          await qc.invalidateQueries({ queryKey: ["models"] });
+                        } catch (error) {
+                          setErr(error instanceof Error ? error.message : "Activation failed");
+                        }
+                      }}>Activate</button>}
+                    </td>
                   </tr>
                 ))}
               </tbody>
@@ -200,33 +138,21 @@ export function ModelsPage() {
         </>
       )}
 
-      {jobs && jobs.length > 0 && (
-        <div className="rounded-xl border border-slate-800 bg-slate-900/70 p-4">
-          <h2 className="mb-3 text-sm font-semibold text-slate-200">Recent Training Jobs</h2>
-          <div className="space-y-2">
-            {jobs.slice(0, 5).map((j) => (
-              <div key={j.id} className="flex items-center justify-between rounded-lg border border-slate-800 px-3 py-2 text-xs">
-                <div>
-                  <span className="font-medium text-slate-200">{j.model_type}</span>
-                  <span className="ml-2 text-slate-400">({Math.round(j.progress * 100)}%)</span>
-                </div>
-                <div className="flex items-center gap-2">
-                  <StatusBadge status={j.status} />
-                  {(j.status === "RUNNING" || j.status === "QUEUED") && (
-                    <button
-                      type="button"
-                      onClick={() => handleCancel(j.id)}
-                      className="inline-flex items-center gap-1 rounded border border-rose-500/30 px-2 py-0.5 text-[11px] text-rose-300"
-                    >
-                      <Square className="h-3 w-3" /> Cancel
-                    </button>
-                  )}
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-      )}
     </div>
   );
+}
+
+function ArtifactCheck({ id }: { id: string }) {
+  const [message, setMessage] = useState("");
+  const [details, setDetails] = useState<object>();
+  return <div><button className="underline" onClick={async () => {
+    setMessage("Checking checkpoint…");
+    try {
+      const result = await apiRequest<{ compatible: boolean; detail: string }>(`/models/${id}/verify`);
+      setMessage(result.detail);
+      setDetails(result.compatible ? result : undefined);
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : "Checkpoint check failed");
+    }
+  }}>Verify checkpoint</button><p role="status">{message}</p>{details && <details><summary>Checkpoint details</summary><pre className="max-h-52 max-w-sm overflow-auto">{JSON.stringify(details, null, 2)}</pre></details>}</div>;
 }

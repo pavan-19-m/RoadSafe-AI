@@ -6,7 +6,7 @@ import sqlite3
 import os
 import json
 
-DB_PATH = os.path.join(os.path.dirname(__file__), "..", "data", "roadsafe.db")
+DB_PATH = os.environ.get("ROADSAFE_LEGACY_DB_PATH") or os.path.join(os.path.dirname(__file__), "..", "data", "roadsafe.db")
 os.makedirs(os.path.dirname(DB_PATH), exist_ok=True)
 
 

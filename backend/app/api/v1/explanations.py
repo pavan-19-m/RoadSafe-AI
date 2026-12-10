@@ -30,6 +30,7 @@ def run_shap_explanation(
             model_id=payload.model_id,
             model_type=payload.model_type,
             include_shap=True,
+            target_class=payload.target_class,
         )
     return explain_global_for_model(db, model_id=payload.model_id, model_type=payload.model_type)
 

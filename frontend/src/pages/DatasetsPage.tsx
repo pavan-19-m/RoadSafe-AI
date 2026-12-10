@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Download, Trash2, Upload } from "lucide-react";
+import { CsvMappingFields, readMapping } from "../components/CsvMappingFields";
 import { apiRequest, ApiError } from "../lib/api";
 import { useAuth } from "../lib/auth";
 import { EmptyState, ErrorAlert, LoadingSkeleton, PageHeader, StatusBadge } from "../components/UiPrimitives";
@@ -27,7 +28,8 @@ export function DatasetsPage() {
   const { user } = useAuth();
   const qc = useQueryClient();
   const [selectedId, setSelectedId] = useState<string | null>(null);
-  const [file, setFile] = useState<File | null>(null);
+  const [files, setFiles] = useState<File[]>([]);
+  const file = files[0];
   const [dsName, setDsName] = useState("");
   const [dsSource, setDsSource] = useState("");
   const [err, setErr] = useState<string | null>(null);
@@ -56,12 +58,29 @@ export function DatasetsPage() {
     setErr(null);
     setUploading(true);
     try {
-      const fd = new FormData();
-      fd.append("file", file);
-      fd.append("name", dsName || file.name);
-      if (dsSource) fd.append("source", dsSource);
-      await apiRequest("/datasets", { method: "POST", body: fd });
-      setFile(null);
+      const form = e.currentTarget as HTMLFormElement;
+      const metadata = new FormData(form);
+      const mapping = readMapping(form);
+      let count = 0;
+      try {
+        for (const item of files) {
+          const fd = new FormData();
+          if (mapping.target) fd.append("mapping", JSON.stringify(mapping));
+          fd.append("source_kind", String(metadata.get("source_kind")));
+          if (metadata.get("licence")) fd.append("license_name", String(metadata.get("licence")));
+          fd.append("file", item);
+          fd.append("name", files.length === 1 && dsName ? dsName : item.name);
+          if (dsSource) fd.append("source", dsSource);
+          await apiRequest("/datasets", { method: "POST", body: fd });
+          count += 1;
+        }
+      } catch (failure) {
+        throw new ApiError(`${count} of ${files.length} saved. ${files[count]?.name}: ${failure instanceof Error ? failure.message : "Upload failed"}`, 400);
+      } finally {
+        await qc.invalidateQueries({ queryKey: ["datasets"] });
+        await qc.invalidateQueries({ queryKey: ["training-datasets"] });
+      }
+      setFiles([]);
       setDsName("");
       setDsSource("");
       await qc.invalidateQueries({ queryKey: ["datasets"] });
@@ -73,7 +92,7 @@ export function DatasetsPage() {
   };
 
   const handleDelete = async (id: string) => {
-    if (!confirm("Delete this dataset permanently?")) return;
+    if (!confirm("Archive this dataset?")) return;
     await apiRequest(`/datasets/${id}`, { method: "DELETE" });
     setSelectedId(null);
     await qc.invalidateQueries({ queryKey: ["datasets"] });
@@ -91,10 +110,10 @@ export function DatasetsPage() {
       {(user?.role === "ADMIN" || user?.role === "ANALYST") && (
         <form onSubmit={handleUpload} className="mb-6 grid gap-3 rounded-xl border border-slate-800 bg-slate-900/70 p-4 sm:grid-cols-4">
           <input
-            type="file"
-            accept=".csv"
+            type="file" multiple
+            accept=".csv,.txt"
             required
-            onChange={(e) => setFile(e.target.files?.[0] || null)}
+            onChange={(e) => setFiles(Array.from(e.target.files || []))}
             className="text-xs text-slate-300 file:mr-3 file:rounded-md file:border-0 file:bg-slate-800 file:px-3 file:py-1.5 file:text-xs file:font-medium file:text-teal-300"
           />
           <input
@@ -111,6 +130,11 @@ export function DatasetsPage() {
             onChange={(e) => setDsSource(e.target.value)}
             className="rounded-lg border border-slate-700 bg-slate-950 px-3 py-1.5 text-xs text-slate-100"
           />
+          <select name="source_kind" aria-label="Source type" className="bg-slate-950 p-2">
+            <option value="unknown">Source type unknown</option><option value="real">Real data</option><option value="synthetic">Synthetic data</option>
+          </select>
+          <input name="licence" placeholder="Licence" className="bg-slate-950 p-2" />
+          <div className="sm:col-span-2"><CsvMappingFields file={file} />{files.length > 1 && <p>One mapping applies to all selected files. Upload files with different headers separately.</p>}</div>
           <button
             type="submit"
             disabled={uploading || !file}
@@ -166,7 +190,7 @@ export function DatasetsPage() {
                       }}
                       className="inline-flex items-center gap-1 rounded border border-rose-500/30 px-2 py-1 text-[11px] text-rose-300 hover:bg-rose-500/10"
                     >
-                      <Trash2 className="h-3 w-3" /> Delete
+                      <Trash2 className="h-3 w-3" /> Archive
                     </button>
                   )}
                 </div>

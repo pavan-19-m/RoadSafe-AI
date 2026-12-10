@@ -68,7 +68,7 @@ def get_vision_models_info(db: Session = Depends(get_db), _: User = Depends(get_
             },
             {
                 "task_type": "object_detection",
-                "name": "FasterRCNN-MobileNetV3-Large-320-FPN",
+                "name": "Faster R-CNN ResNet50 FPN v2",
                 "purpose": "Pretrained object detection for vehicles (car, motorcycle, bus, truck, bicycle), people, and traffic control.",
                 "dataset_source": "COCO 2017 (TorchVision DEFAULT weights)",
                 "labels": ["person", "bicycle", "car", "motorcycle", "bus", "truck", "traffic light", "stop sign"],
@@ -230,11 +230,14 @@ def list_analyses(
     _: User = Depends(get_current_user),
 ):
     rows = db.query(ImageAnalysis).order_by(ImageAnalysis.created_at.desc()).limit(limit).all()
+    ids = {row.model_id for row in rows if row.model_id}
+    versions = {model.id: model.version for model in db.query(ModelRecord).filter(ModelRecord.id.in_(ids)).all()}
     return [
         {
             "id": r.id,
             "original_filename": r.original_filename,
             "task_type": r.task_type,
+            "model_version": versions.get(r.model_id),
             "predicted_class": r.predicted_class,
             "target_class_explained": r.target_class_explained,
             "confidence": r.confidence,

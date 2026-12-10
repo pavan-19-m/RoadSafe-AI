@@ -7,8 +7,9 @@ from sqlalchemy.orm import Session
 
 from ...core.exceptions import NotFoundError
 from ...core.metrics import render_metrics
-from ...db.models import ModelRecord
+from ...db.models import Dataset, DatasetVersion, ModelRecord
 from ...db.session import get_db
+from ...services.dataset_service import dataset_source_kind
 from ...storage.factory import get_storage
 
 router = APIRouter(tags=["System"])
@@ -22,6 +23,7 @@ _RESEARCH_DOCS = {
     "shap_research": ("SHAP Methodology", os.path.join(_REPO_ROOT, "research", "shap_research.md")),
     "bibliography": ("BibTeX Bibliography", os.path.join(_REPO_ROOT, "research", "bibliography.bib")),
     "model_diagnosis": ("Model Diagnosis & Improvement", os.path.join(_REPO_ROOT, "documentation", "model_diagnosis_report.md")),
+    "upgrade_report": ("Upgrade Verification & Limitations", os.path.join(_REPO_ROOT, "documentation", "UPGRADE_REPORT.md")),
     "faculty_viva": ("Faculty Review Questions", os.path.join(_REPO_ROOT, "documentation", "faculty_review", "expected_questions.md")),
 }
 
@@ -59,13 +61,19 @@ def public_benchmark(db: Session = Depends(get_db)):
     )
     latest_by_type = {}
     for r in rows:
-        if r.model_type not in latest_by_type:
+        sources = r.configuration.get("datasets", [])
+        source = db.get(DatasetVersion, r.dataset_version_id) if r.dataset_version_id else None
+        dataset = db.get(Dataset, source.dataset_id) if source else None
+        documented_real = (all(item.get("source_kind") == "real" for item in sources) if sources else
+                           bool(dataset and dataset_source_kind(dataset) == "real"))
+        if documented_real and r.model_type not in latest_by_type:
             latest_by_type[r.model_type] = {
                 "name": r.name,
                 "version": r.version,
                 "accuracy": (r.metrics or {}).get("accuracy"),
                 "macro_f1": (r.metrics or {}).get("macro_f1"),
                 "weighted_f1": (r.metrics or {}).get("weighted_f1"),
+                "comparison_id": (r.metrics or {}).get("comparison_id"),
             }
     return {"models": latest_by_type}
 

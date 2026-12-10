@@ -7,7 +7,9 @@ import joblib
 import numpy as np
 import torch
 import torch.nn.functional as F
-from torch.utils.data import DataLoader, TensorDataset
+from torch.utils.data import DataLoader, TensorDataset, WeightedRandomSampler
+from sklearn.dummy import DummyClassifier
+from sklearn.ensemble import RandomForestClassifier
 from sklearn.utils.class_weight import compute_class_weight
 
 from .evaluator import evaluate_predictions
@@ -50,6 +52,8 @@ def train_single_tabular_model(
     splits: PreparedSplits,
     config: dict,
     progress_cb: Optional[Callable[[float, str, Optional[dict]], None]] = None,
+    external=None,
+    validation_only: bool = False,
 ) -> dict:
     """
     Trains one of: logistic_regression, gradient_boosting, standalone_kan, haka.
@@ -63,9 +67,22 @@ def train_single_tabular_model(
     X_val, y_val = splits.X_val, splits.y_val
     X_test, y_test = splits.X_test, splits.y_test
     input_dim = X_train.shape[1]
+    haka_family = model_type == "haka" or model_type.startswith("haka_no_")
+    ablation = model_type.removeprefix("haka_no_") if model_type.startswith("haka_no_") else None
     epoch_history = []
 
-    if model_type == "logistic_regression":
+    if model_type in ("majority", "random_forest"):
+        model = DummyClassifier(strategy="most_frequent") if model_type == "majority" else RandomForestClassifier(
+            n_estimators=100, class_weight="balanced", random_state=seed, n_jobs=1,
+        )
+        model.fit(X_train, y_train)
+        test_metrics = evaluate_predictions(y_test, model.predict(X_test))
+        test_metrics["val_macro_f1"] = evaluate_predictions(y_val, model.predict(X_val))["macro_f1"]
+        artifact_bytes = serialize_joblib(model)
+        display_name = "Majority Baseline" if model_type == "majority" else "Random Forest"
+        architecture = type(model).__name__
+
+    elif model_type == "logistic_regression":
         if progress_cb:
             progress_cb(0.2, "Fitting Logistic Regression (balanced multiclass)...", None)
         model = build_logistic_regression(random_seed=seed, c_reg=float(config.get("c_reg", 1.0)))
@@ -98,7 +115,7 @@ def train_single_tabular_model(
         architecture = "HistGradientBoostingClassifier (sklearn)"
         display_name = "Gradient Boosting"
 
-    elif model_type in ("standalone_kan", "haka"):
+    elif model_type == "standalone_kan" or haka_family:
         epochs = int(config.get("epochs", 12))
         batch_size = int(config.get("batch_size", 128))
         lr = float(config.get("learning_rate", 0.001))
@@ -108,11 +125,17 @@ def train_single_tabular_model(
         latent_dim = int(config.get("latent_dim", 16))
         rec_weight = float(config.get("reconstruction_weight", 0.15))
 
-        class_weights = _compute_class_weight_tensor(y_train, num_classes=3)
+        class_weights = _compute_class_weight_tensor(y_train, num_classes=3) if config.get("imbalance", "weighted") == "weighted" else None
+        imbalance = config.get("imbalance", "weighted")
+        sampler = None
+        if imbalance == "balanced_sampling":
+            weights = 1.0 / np.bincount(y_train)[y_train]
+            sampler = WeightedRandomSampler(weights, len(y_train), generator=torch.Generator().manual_seed(seed))
         train_loader = DataLoader(
             TensorDataset(torch.tensor(X_train), torch.tensor(y_train)),
             batch_size=batch_size,
-            shuffle=True,
+            shuffle=sampler is None,
+            sampler=sampler,
         )
         X_val_t = torch.tensor(X_val)
         y_val_t = torch.tensor(y_val)
@@ -134,13 +157,16 @@ def train_single_tabular_model(
                 kan_hidden_dim=kan_hidden_dim,
                 grid_size=grid_size,
                 reconstruction_weight=rec_weight,
+                ablation=ablation,
             )
             architecture = f"HAKA (Autoencoder z={latent_dim} + Attention + KAN hidden={kan_hidden_dim})"
-            display_name = "Proposed HAKA"
+            display_name = f"HAKA without {ablation.upper()}" if ablation else "Proposed HAKA"
+            if ablation:
+                architecture = f"HAKA ablation: no {ablation}"
 
         optimizer = torch.optim.AdamW(model.parameters(), lr=lr, weight_decay=1e-4)
         scheduler = torch.optim.lr_scheduler.CosineAnnealingLR(optimizer, T_max=max(epochs, 1))
-        best_val_loss = float("inf")
+        best_val_loss, best_macro_f1 = float("inf"), -1.0
         best_state = {k: v.clone() for k, v in model.state_dict().items()}
         no_improve = 0
 
@@ -149,12 +175,17 @@ def train_single_tabular_model(
             train_loss_sum = 0.0
             for xb, yb in train_loader:
                 optimizer.zero_grad()
-                if model_type == "haka":
-                    loss_dict = model.compute_loss(xb, yb, class_weights=class_weights)
-                    loss = loss_dict["total_loss"]
+                if imbalance == "focal":
+                    output = model(xb)
+                    logits = output["logits"] if haka_family else output
+                    ce = F.cross_entropy(logits, yb, reduction="none")
+                    loss = ((1 - torch.exp(-ce)).square() * ce).mean()
+                    if haka_family and output["x_reconstructed"] is not None:
+                        loss = loss + rec_weight * F.mse_loss(output["x_reconstructed"], xb)
+                elif haka_family:
+                    loss = model.compute_loss(xb, yb, class_weights=class_weights)["total_loss"]
                 else:
-                    logits = model(xb)
-                    loss = F.cross_entropy(logits, yb, weight=class_weights)
+                    loss = F.cross_entropy(model(xb), yb, weight=class_weights)
                 loss.backward()
                 torch.nn.utils.clip_grad_norm_(model.parameters(), 2.0)
                 optimizer.step()
@@ -165,7 +196,7 @@ def train_single_tabular_model(
 
             model.eval()
             with torch.no_grad():
-                if model_type == "haka":
+                if haka_family:
                     val_out = model.compute_loss(X_val_t, y_val_t, class_weights=class_weights)
                     val_loss = float(val_out["total_loss"].item())
                     val_pred = torch.argmax(val_out["probabilities"], dim=-1).numpy()
@@ -184,7 +215,8 @@ def train_single_tabular_model(
             }
             epoch_history.append(ep_record)
 
-            if val_loss < best_val_loss - 1e-4:
+            if (val_metrics["macro_f1"], -val_loss) > (best_macro_f1, -best_val_loss):
+                best_macro_f1 = val_metrics["macro_f1"]
                 best_val_loss = val_loss
                 best_state = {k: v.clone() for k, v in model.state_dict().items()}
                 no_improve = 0
@@ -201,6 +233,8 @@ def train_single_tabular_model(
             if no_improve >= patience:
                 break
 
+        if validation_only:
+            return {"val_macro_f1": best_macro_f1, "val_loss": best_val_loss}
         model.load_state_dict(best_state)
         test_pred = model.predict(X_test)
         test_metrics = evaluate_predictions(y_test, test_pred)
@@ -220,6 +254,7 @@ def train_single_tabular_model(
                         "latent_dim": latent_dim,
                         "kan_hidden_dim": kan_hidden_dim,
                         "reconstruction_weight": rec_weight,
+                        "ablation": ablation,
                     }
                 ),
             },
@@ -228,6 +263,12 @@ def train_single_tabular_model(
     else:
         raise ValueError(f"Unsupported model_type: {model_type}")
 
+    inference_start = time.perf_counter()
+    model.predict(X_test)
+    test_metrics["inference_duration_sec"] = time.perf_counter() - inference_start
+    if external is not None:
+        X_external, y_external = external
+        test_metrics["external"] = evaluate_predictions(y_external, model.predict(X_external))
     duration = round(time.perf_counter() - t0, 3)
     if progress_cb:
         progress_cb(1.0, f"Completed {display_name} in {duration}s (Test Macro-F1={test_metrics['macro_f1']:.4f})", None)
@@ -237,7 +278,7 @@ def train_single_tabular_model(
         "display_name": display_name,
         "architecture": architecture,
         "artifact_bytes": artifact_bytes,
-        "artifact_ext": ".joblib" if model_type in ("logistic_regression", "gradient_boosting") else ".pt",
+        "artifact_ext": ".joblib" if model_type in ("logistic_regression", "gradient_boosting", "majority", "random_forest") else ".pt",
         "metrics": test_metrics,
         "epoch_history": epoch_history,
         "duration_sec": duration,

@@ -9,6 +9,7 @@ import { LoginPage } from "./pages/LoginPage";
 import { DashboardPage } from "./pages/DashboardPage";
 import { DatasetsPage } from "./pages/DatasetsPage";
 import { AnalysisPage } from "./pages/AnalysisPage";
+import { TrainingPage } from "./pages/TrainingPage";
 import { ModelsPage } from "./pages/ModelsPage";
 import { PredictionPage } from "./pages/PredictionPage";
 import { ExplainabilityPage } from "./pages/ExplainabilityPage";
@@ -83,8 +84,8 @@ export default function App() {
               <Route path="/data-quality" element={<ProtectedLayout><DatasetsPage /></ProtectedLayout>} />
               <Route path="/analysis" element={<ProtectedLayout><AnalysisPage /></ProtectedLayout>} />
               <Route path="/models" element={<ProtectedLayout><ModelsPage /></ProtectedLayout>} />
-              <Route path="/models/training" element={<ProtectedLayout><ModelsPage /></ProtectedLayout>} />
-              <Route path="/models/registry" element={<ProtectedLayout><ModelsPage /></ProtectedLayout>} />
+              <Route path="/models/training" element={<ProtectedLayout roles={["ADMIN"]}><TrainingPage /></ProtectedLayout>} />
+              <Route path="/models/registry" element={<ProtectedLayout><ModelsPage mode="registry" /></ProtectedLayout>} />
               <Route path="/models/evaluation" element={<ProtectedLayout><ModelsPage /></ProtectedLayout>} />
               <Route path="/prediction" element={<ProtectedLayout roles={["ADMIN", "ANALYST"]}><PredictionPage /></ProtectedLayout>} />
               <Route path="/explainability/shap" element={<ProtectedLayout><ExplainabilityPage /></ProtectedLayout>} />

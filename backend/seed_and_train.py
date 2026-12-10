@@ -70,14 +70,20 @@ def main() -> None:
         else:
             print(f"[=] Dataset already registered: {ds.id}")
 
-        # Train all 4 tabular models if not already registered
-        existing_tabular = (
-            db.query(ModelRecord)
-            .filter(ModelRecord.model_type.in_(["logistic_regression", "gradient_boosting", "standalone_kan", "haka"]))
-            .count()
-        )
-        if existing_tabular < 4:
-            model_types = ["logistic_regression", "gradient_boosting", "standalone_kan", "haka"]
+        # Reuse artifacts only for the same stored source and available files.
+        from backend.app.db.models import DatasetVersion
+        from backend.app.storage.factory import get_storage
+        candidates = db.query(ModelRecord).join(DatasetVersion).filter(
+            DatasetVersion.dataset_id == ds.id, DatasetVersion.file_hash == ds.file_hash
+        ).all()
+        existing_types = {
+            item.model_type for item in candidates
+            if item.preprocessing_path and get_storage().exists(item.preprocessing_path)
+            and get_storage().exists(item.artifact_path)
+        }
+        model_types = [kind for kind in ("logistic_regression", "gradient_boosting", "standalone_kan", "haka")
+                       if kind not in existing_types]
+        if model_types:
             cfg = {
                 "model_types": model_types,
                 "epochs": 15,

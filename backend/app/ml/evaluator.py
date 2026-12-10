@@ -4,6 +4,7 @@ from typing import Dict, List
 import numpy as np
 from sklearn.metrics import (
     accuracy_score,
+    balanced_accuracy_score,
     confusion_matrix,
     f1_score,
     precision_recall_fscore_support,
@@ -36,9 +37,12 @@ def evaluate_predictions(y_true: np.ndarray, y_pred: np.ndarray, class_names: Li
     cm = confusion_matrix(y_true, y_pred, labels=labels).tolist()
     return {
         "accuracy": round(acc, 4),
+        "balanced_accuracy": round(float(balanced_accuracy_score(y_true, y_pred)), 4),
         "macro_precision": round(macro_p, 4),
         "macro_recall": round(macro_r, 4),
         "macro_f1": round(macro_f1, 4),
+        "weighted_precision": round(float(precision_score(y_true, y_pred, labels=labels, average="weighted", zero_division=0)), 4),
+        "weighted_recall": round(float(recall_score(y_true, y_pred, labels=labels, average="weighted", zero_division=0)), 4),
         "weighted_f1": round(weighted_f1, 4),
         "per_class": per_class,
         "confusion_matrix": cm,

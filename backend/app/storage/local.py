@@ -1,6 +1,7 @@
 """Local filesystem object storage adapter for development/testing."""
 
 import os
+import tempfile
 from typing import Optional
 from .base import StorageBackend
 from ..core.exceptions import NotFoundError
@@ -21,8 +22,14 @@ class LocalStorageBackend(StorageBackend):
     def put_bytes(self, key: str, data: bytes, content_type: str = "application/octet-stream") -> str:
         path = self._resolve(key)
         os.makedirs(os.path.dirname(path), exist_ok=True)
-        with open(path, "wb") as f:
-            f.write(data)
+        fd, temporary = tempfile.mkstemp(dir=os.path.dirname(path))
+        try:
+            with os.fdopen(fd, "wb") as stream:
+                stream.write(data)
+            os.replace(temporary, path)
+        finally:
+            if os.path.exists(temporary):
+                os.unlink(temporary)
         return key
 
     def get_bytes(self, key: str) -> bytes:

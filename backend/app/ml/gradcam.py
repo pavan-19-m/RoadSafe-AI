@@ -73,9 +73,10 @@ def run_gradcam_inference(
     class_names: List[str] = IMAGE_CLASSES,
     target_layer: Optional[torch.nn.Module] = None,
     target_layer_name: str = "conv4",
+    transform=eval_transforms,
 ) -> dict:
     orig_w, orig_h = pil_img.size
-    tensor = eval_transforms(pil_img).unsqueeze(0).requires_grad_(True)
+    tensor = transform(pil_img).unsqueeze(0).requires_grad_(True)
     layer = target_layer if target_layer is not None else model.conv4
 
     cam_engine = GradCAM(model, layer)

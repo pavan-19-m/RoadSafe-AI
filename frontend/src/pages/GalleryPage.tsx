@@ -10,6 +10,8 @@ interface AnalysisItem {
   predicted_class: string;
   confidence: number;
   target_layer: string;
+  model_version?: number;
+  experiment_id?: string;
   ground_truth_label?: string | null;
   is_correct?: boolean | null;
   created_at: string;
@@ -83,8 +85,8 @@ export function GalleryPage() {
           className="rounded border border-[#253A4D] bg-[#101820] px-2.5 py-1 text-xs text-[#F2F4F5]"
         >
           <option value="ALL">All Classes</option>
-          <option value="PLAIN">Plain</option>
-          <option value="POTHOLE">Pothole</option>
+          {[...new Set((items || []).map((item) => item.predicted_class))].sort().map((label) =>
+            <option key={label} value={label.toUpperCase()}>{label}</option>)}
         </select>
       </div>
 
@@ -110,6 +112,8 @@ export function GalleryPage() {
                   <StatusBadge status={it.predicted_class} />
                   <span className="text-[#A7B1BA]">{(it.confidence * 100).toFixed(1)}%</span>
                 </div>
+                <p className="text-[11px] text-slate-400">{it.model_version ? `Model v${it.model_version} · ` : ""}{new Date(it.created_at).toLocaleString()} · {it.target_layer}</p>
+                {it.experiment_id && <a className="text-xs underline" href="/experiments">Experiment {it.experiment_id.slice(0, 8)}</a>}
                 {it.ground_truth_label && (
                   <div className="mt-1 text-[11px] text-[#A7B1BA]">
                     True: {it.ground_truth_label} &middot;{" "}

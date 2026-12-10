@@ -46,6 +46,7 @@ class Settings(BaseSettings):
     S3_REGION: str = "us-east-1"
 
     # Quotas & Limits
+    MAX_DAMAGE_ARCHIVE_MB: int = 64
     MAX_UPLOAD_SIZE_MB: int = 50
     MAX_IMAGE_SIZE_MB: int = 10
     MAX_DATASET_ROWS: int = 250000

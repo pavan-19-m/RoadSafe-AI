@@ -44,15 +44,20 @@ def compute_global_shap(
         sv = explainer.shap_values(sample[:20], nsamples=40)
         explainer_used = "KernelExplainer"
 
-    # Normalize shape to (n_samples, n_features) mean |SHAP| across classes
-    if isinstance(sv, list):
-        mean_abs = np.mean([np.abs(arr).mean(axis=0) for arr in sv], axis=0)
-    else:
-        arr = np.asarray(sv)
-        if arr.ndim == 3:
-            mean_abs = np.abs(arr).mean(axis=(0, 2))
-        else:
-            mean_abs = np.abs(arr).mean(axis=0)
+    values = np.stack(sv, axis=-1) if isinstance(sv, list) else np.asarray(sv)
+    if values.ndim == 2:
+        values = values[..., np.newaxis]
+    mean_abs = np.abs(values).mean(axis=(0, 2))
+    classes = {}
+    if values.shape[2] == 3:
+        for index, label in enumerate(("Minor", "Serious", "Fatal")):
+            ranked_features = np.argsort(np.abs(values[:, :, index]).mean(axis=0))[::-1][:top_k]
+            classes[label] = [
+                {"feature": feature_names[column],
+                 "mean_abs_shap": float(np.abs(values[:, column, index]).mean()),
+                 "signed_samples": values[:, column, index].tolist()}
+                for column in ranked_features
+            ]
 
     total = float(np.sum(mean_abs)) or 1.0
     ranked = sorted(
@@ -72,75 +77,55 @@ def compute_global_shap(
         "explainer": explainer_used,
         "samples_evaluated": int(len(sample) if explainer_used != "KernelExplainer" else min(20, n_bg)),
         "global_importance": ranked,
+        "class_importance": classes,
+        "output_space": "probability" if explainer_used == "KernelExplainer" else "raw_model_output",
         "disclaimer": "SHAP values measure statistical feature contributions to model output, not causal relationships.",
     }
 
 
+def local_explainer(model, background):
+    """Use the frozen model's training rows as the probability-space background."""
+    return shap.KernelExplainer(_predict_proba_fn(model), background[:12])
+
+
 def compute_local_shap(
-    model,
-    model_type: str,
-    x_instance: np.ndarray,
-    X_background: np.ndarray,
-    feature_names: List[str],
-    target_class: Optional[int] = None,
-    top_k: int = 12,
-) -> dict:
-    """Computes genuine local SHAP contributions for a single prediction."""
-    if x_instance.ndim == 1:
-        x_instance = x_instance.reshape(1, -1)
-
+    model, model_type, x_instance, X_background, feature_names, target_class=None,
+    top_k=12, explainer=None, groups=None, budget=64,
+):
+    """Explain every class for one record, preserving signed additivity."""
+    x_instance = np.asarray(x_instance).reshape(1, -1)
     probs = _predict_proba_fn(model)(x_instance)[0]
-    pred_class = int(np.argmax(probs)) if target_class is None else int(target_class)
-
-    n_bg = min(len(X_background), 40)
-    bg = X_background[:n_bg]
-    explainer_used = "KernelExplainer"
-
-    if model_type == "logistic_regression":
-        explainer = shap.LinearExplainer(model, bg)
-        sv = explainer.shap_values(x_instance)
-        explainer_used = "LinearExplainer"
-    elif model_type == "gradient_boosting":
-        try:
-            explainer = shap.TreeExplainer(model)
-            sv = explainer.shap_values(x_instance)
-            explainer_used = "TreeExplainer"
-        except Exception:
-            bg_summary = shap.kmeans(bg, min(15, n_bg))
-            explainer = shap.KernelExplainer(_predict_proba_fn(model), bg_summary)
-            sv = explainer.shap_values(x_instance, nsamples=60)
-            explainer_used = "KernelExplainer"
-    else:
-        bg_summary = shap.kmeans(bg, min(15, n_bg))
-        explainer = shap.KernelExplainer(_predict_proba_fn(model), bg_summary)
-        sv = explainer.shap_values(x_instance, nsamples=60)
-        explainer_used = "KernelExplainer"
-
-    if isinstance(sv, list):
-        cls_sv = np.asarray(sv[pred_class])[0]
-    else:
-        arr = np.asarray(sv)
-        if arr.ndim == 3:
-            cls_sv = arr[0, :, pred_class]
-        else:
-            cls_sv = arr[0]
-
-    contributions = sorted(
-        [
-            {
-                "feature": fname,
-                "shap_value": round(float(val), 6),
-                "direction": "increases_risk" if val >= 0 else "decreases_risk",
-            }
-            for fname, val in zip(feature_names, cls_sv)
-        ],
-        key=lambda x: abs(x["shap_value"]),
-        reverse=True,
-    )[:top_k]
-
+    selected = int(np.argmax(probs)) if target_class is None else target_class
+    engine = explainer if explainer is not None else local_explainer(model, X_background)
+    values = engine.shap_values(x_instance, nsamples=budget, l1_reg=0.0, silent=True)
+    matrix = np.stack([value[0] for value in values], axis=1) if isinstance(values, list) else values[0]
+    by_class = {}
+    for index, prob in enumerate(probs):
+        total = {}
+        for name, value in zip(feature_names, matrix[:, index]):
+            raw = groups.get(name, name) if groups else name
+            total[raw] = total.get(raw, 0.0) + float(value)
+        full = sorted([
+            {"feature": name, "shap_value": value, "direction": "supports_class" if value >= 0 else "opposes_class"}
+            for name, value in total.items()
+        ], key=lambda item: abs(item["shap_value"]), reverse=True)
+        base = float(engine.expected_value[index])
+        residual = float(prob) - base - sum(total.values())
+        if abs(residual) > 1e-4:
+            raise ValueError("SHAP contributions failed the probability additivity check")
+        displayed = full[:top_k]
+        if len(full) > top_k:
+            other = sum(item["shap_value"] for item in full[top_k:])
+            displayed.append({"feature": "Other features", "shap_value": other,
+                              "direction": "supports_class" if other >= 0 else "opposes_class"})
+        by_class[index] = {
+            "contributions": displayed, "all_contributions": full,
+            "encoded_attributions": dict(zip(feature_names, map(float, matrix[:, index]))),
+            "base_value": base, "model_output": float(prob), "additivity_residual": residual,
+        }
     return {
-        "explainer": explainer_used,
-        "explained_class_index": pred_class,
-        "contributions": contributions,
-        "disclaimer": "Local SHAP attribution explains model output relative to the background distribution, not causality.",
+        **by_class[selected], "classes": by_class, "explainer": "KernelExplainer",
+        "explained_class_index": selected, "output_space": "probability",
+        "feature_mapping": groups or {},
+        "disclaimer": "SHAP describes model contributions relative to the training background. Contributions do not establish causation.",
     }

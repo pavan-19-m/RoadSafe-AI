@@ -15,7 +15,7 @@ from .core.exceptions import register_exception_handlers
 from .core.logging import configure_logging, request_id_ctx
 from .core.metrics import HTTP_REQUEST_DURATION, HTTP_REQUESTS_TOTAL
 from .db.base import Base
-from .db.models import User
+from .db.models import TrainingJob, User
 from .db.session import SessionLocal, engine
 from .security.auth import hash_password
 
@@ -52,6 +52,15 @@ async def lifespan(_: FastAPI):
         sentry_sdk.init(dsn=settings.SENTRY_DSN, traces_sample_rate=0.1)
     Base.metadata.create_all(bind=engine)
     bootstrap_default_users()
+    from .services.image_service import register_bundled_road_model
+    with SessionLocal() as db:
+        register_bundled_road_model(db)
+        # The desktop launcher runs one API process. Local threads do not survive restarts.
+        for job in db.query(TrainingJob).filter(TrainingJob.status.in_(["RUNNING", "QUEUED"]),
+                                                TrainingJob.celery_task_id.is_(None)).all():
+            job.status = "INTERRUPTED" if job.model_type == "batch_shap" else "FAILED"
+            job.error_message = "Interrupted by an application restart. Resume the batch or retry training."
+        db.commit()
     yield
 
 

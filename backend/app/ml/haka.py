@@ -24,6 +24,7 @@ class HAKAModel(nn.Module):
         grid_size: int = 5,
         spline_order: int = 3,
         reconstruction_weight: float = 0.15,
+        ablation: str | None = None,
     ):
         super().__init__()
         self.input_dim = input_dim
@@ -32,13 +33,16 @@ class HAKAModel(nn.Module):
         self.kan_hidden_dim = kan_hidden_dim
         self.grid_size = grid_size
         self.spline_order = spline_order
-        self.reconstruction_weight = reconstruction_weight
+        self.reconstruction_weight = 0.0 if ablation == "autoencoder" else reconstruction_weight
+        self.ablation = ablation
 
-        self.autoencoder = Autoencoder(input_dim=input_dim, latent_dim=latent_dim)
-        self.attention = LatentFeatureAttention(latent_dim=latent_dim)
-        self.kan1 = KANLinear(latent_dim, kan_hidden_dim, grid_size=grid_size, spline_order=spline_order)
+        self.autoencoder = nn.Linear(input_dim, latent_dim) if ablation == "autoencoder" else Autoencoder(input_dim=input_dim, latent_dim=latent_dim)
+        self.attention = None if ablation == "attention" else LatentFeatureAttention(latent_dim=latent_dim)
+        self.kan1 = (nn.Sequential(nn.Linear(latent_dim, kan_hidden_dim), nn.GELU()) if ablation == "kan"
+                     else KANLinear(latent_dim, kan_hidden_dim, grid_size=grid_size, spline_order=spline_order))
         self.norm1 = nn.LayerNorm(kan_hidden_dim)
-        self.kan2 = KANLinear(kan_hidden_dim, kan_hidden_dim, grid_size=grid_size, spline_order=spline_order)
+        self.kan2 = (nn.Sequential(nn.Linear(kan_hidden_dim, kan_hidden_dim), nn.GELU()) if ablation == "kan"
+                     else KANLinear(kan_hidden_dim, kan_hidden_dim, grid_size=grid_size, spline_order=spline_order))
         self.norm2 = nn.LayerNorm(kan_hidden_dim)
         self.classifier = nn.Sequential(
             nn.Linear(kan_hidden_dim, kan_hidden_dim),
@@ -48,8 +52,8 @@ class HAKAModel(nn.Module):
         )
 
     def forward(self, x: torch.Tensor) -> dict:
-        z, x_rec = self.autoencoder(x)
-        z_attn, attn_weights = self.attention(z)
+        z, x_rec = (self.autoencoder(x), None) if self.ablation == "autoencoder" else self.autoencoder(x)
+        z_attn, attn_weights = self.attention(z) if self.attention is not None else (z, None)
         h = self.norm1(self.kan1(z_attn))
         h = self.norm2(self.kan2(h))
         logits = self.classifier(h)
@@ -75,7 +79,7 @@ class HAKAModel(nn.Module):
     def compute_loss(self, x: torch.Tensor, y: torch.Tensor, class_weights: torch.Tensor = None) -> dict:
         out = self.forward(x)
         cls_loss = F.cross_entropy(out["logits"], y, weight=class_weights)
-        rec_loss = F.mse_loss(out["x_reconstructed"], x)
+        rec_loss = F.mse_loss(out["x_reconstructed"], x) if out["x_reconstructed"] is not None else cls_loss.new_zeros(())
         total_loss = cls_loss + self.reconstruction_weight * rec_loss
         return {
             "total_loss": total_loss,

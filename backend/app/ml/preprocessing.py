@@ -1,12 +1,14 @@
 """Tabular preprocessing pipeline with strict leakage prevention and 70/15/15 stratified splitting."""
 
+import hashlib
+
 from dataclasses import dataclass
 from typing import Dict, List, Optional, Tuple
 import numpy as np
 import pandas as pd
 from sklearn.compose import ColumnTransformer
 from sklearn.impute import SimpleImputer
-from sklearn.model_selection import train_test_split
+from sklearn.model_selection import StratifiedGroupKFold, train_test_split
 from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import OneHotEncoder, StandardScaler
 
@@ -162,33 +164,78 @@ class PreparedSplits:
     split_summary: dict
 
 
+def split_records(df_clean, numeric_cols, categorical_cols, random_seed, group_matching_features):
+    raw_cols = numeric_cols + categorical_cols
+    X_df = df_clean[raw_cols].copy()
+    for c in categorical_cols:
+        X_df[c] = X_df[c].map(lambda value: str(value) if pd.notna(value) else np.nan).astype(object)
+    y = df_clean["__target__"].to_numpy(dtype=np.int64)
+
+    counts = {label: int((y == index).sum()) for index, label in REVERSE_LABEL_MAPPING.items()}
+    if min(counts.values()) < 3:
+        raise ValueError(f"Training needs at least 3 usable rows per severity after cleaning and deduplication. Found {counts}. Check target mapping or add compatible labelled data.")
+    groups = pd.util.hash_pandas_object(X_df, index=False).to_numpy()
+    strategy = "stratified_70_15_15"
+    if group_matching_features and len(np.unique(groups)) < len(groups):
+        folds = StratifiedGroupKFold(n_splits=7, shuffle=True, random_state=random_seed)
+        held_out = [indices for _, indices in folds.split(X_df, y, groups)]
+        compatible = [indices for indices in held_out if set(y[indices]) == {0, 1, 2}]
+        if len(compatible) < 2:
+            raise ValueError("Insufficient independent predictor groups to put every class in validation and test")
+        val_idx, test_idx = compatible[:2]
+        train_idx = np.setdiff1d(np.arange(len(y)), np.concatenate([val_idx, test_idx]))
+        if set(y[train_idx]) != {0, 1, 2}:
+            raise ValueError("Grouped training split does not contain every severity class")
+        X_train_df, X_val_df, X_test_df = (X_df.iloc[indices] for indices in (train_idx, val_idx, test_idx))
+        y_train, y_val, y_test = (y[indices] for indices in (train_idx, val_idx, test_idx))
+        strategy = "stratified_group_folds_5_1_1"
+    else:
+        try:
+            X_train_df, X_temp_df, y_train, y_temp = train_test_split(
+                X_df, y, test_size=0.30, random_state=random_seed, stratify=y
+            )
+            X_val_df, X_test_df, y_val, y_test = train_test_split(
+                X_temp_df, y_temp, test_size=0.50, random_state=random_seed, stratify=y_temp
+            )
+            if any(set(labels) != {0, 1, 2} for labels in (y_train, y_val, y_test)):
+                raise ValueError("Standard split would omit a rare severity")
+        except ValueError:
+            rng = np.random.default_rng(random_seed)
+            train_rows, validation_rows, test_rows = [], [], []
+            for label in REVERSE_LABEL_MAPPING:
+                indices = rng.permutation(np.flatnonzero(y == label))
+                holdout = max(1, round(len(indices) * 0.15))
+                validation_rows.extend(indices[:holdout])
+                test_rows.extend(indices[holdout:2 * holdout])
+                train_rows.extend(indices[2 * holdout:])
+            train_idx, val_idx, test_idx = map(rng.permutation, (train_rows, validation_rows, test_rows))
+            X_train_df, X_val_df, X_test_df = (X_df.iloc[indices] for indices in (train_idx, val_idx, test_idx))
+            y_train, y_val, y_test = (y[indices] for indices in (train_idx, val_idx, test_idx))
+            strategy = "stratified_70_15_15_minimum_per_class"
+    for name, labels in (("training", y_train), ("validation", y_val), ("test", y_test)):
+        if set(labels) != {0, 1, 2}:
+            raise ValueError(f"The {name} split lacks at least one severity class. Combined usable counts: {counts}. Add examples of the rare class.")
+    return X_train_df, X_val_df, X_test_df, y_train, y_val, y_test, strategy
+
 def prepare_stratified_splits(
     df_clean: pd.DataFrame,
     numeric_cols: List[str],
     categorical_cols: List[str],
     random_seed: int = 42,
+    group_matching_features: bool = False,
 ) -> PreparedSplits:
     """
     Stratified 70% Train / 15% Validation / 15% Test split BEFORE fitting preprocessing.
     """
     raw_cols = numeric_cols + categorical_cols
-    X_df = df_clean[raw_cols].copy()
-    for c in categorical_cols:
-        X_df[c] = X_df[c].astype(object).where(X_df[c].notnull(), np.nan)
-    y = df_clean["__target__"].to_numpy(dtype=np.int64)
-
-    X_train_df, X_temp_df, y_train, y_temp = train_test_split(
-        X_df, y, test_size=0.30, random_state=random_seed, stratify=y
+    X_train_df, X_val_df, X_test_df, y_train, y_val, y_test, strategy = split_records(
+        df_clean, numeric_cols, categorical_cols, random_seed, group_matching_features,
     )
-    X_val_df, X_test_df, y_val, y_test = train_test_split(
-        X_temp_df, y_temp, test_size=0.50, random_state=random_seed, stratify=y_temp
-    )
-
     transformers = []
     if numeric_cols:
         num_pipe = Pipeline(
             steps=[
-                ("imputer", SimpleImputer(strategy="median")),
+                ("imputer", SimpleImputer(strategy="median", keep_empty_features=True)),
                 ("scaler", StandardScaler()),
             ]
         )
@@ -216,11 +263,19 @@ def prepare_stratified_splits(
 
     feature_names = list(preprocessor.get_feature_names_out())
     split_summary = {
-        "strategy": "stratified_70_15_15",
+        "strategy": strategy,
         "random_seed": random_seed,
         "train_rows": int(len(y_train)),
         "val_rows": int(len(y_val)),
         "test_rows": int(len(y_test)),
+        "source_row_indexes_sha256": {
+            name: hashlib.sha256(np.sort(frame.index.to_numpy(dtype="<i8")).tobytes()).hexdigest()
+            for name, frame in (("train", X_train_df), ("validation", X_val_df), ("test", X_test_df))
+        },
+        "class_counts": {
+            name: {label: int((values == index).sum()) for index, label in REVERSE_LABEL_MAPPING.items()}
+            for name, values in (("train", y_train), ("validation", y_val), ("test", y_test))
+        },
         "preprocessed_dim": int(X_train.shape[1]),
     }
 
