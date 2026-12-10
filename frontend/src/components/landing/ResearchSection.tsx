@@ -30,24 +30,24 @@ const RESEARCH_HIGHLIGHTS = [
 
 export function ResearchSection() {
   return (
-    <section id="research" className="border-t border-zinc-900 bg-zinc-950 py-24">
+    <section id="research" className="border-t border-[#253A4D]/60 bg-[#101820] py-24">
       <div className="mx-auto max-w-7xl px-4 lg:px-8">
         <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
           <div>
-            <div className="text-xs font-semibold tracking-[0.2em] uppercase text-red-500">
+            <div className="text-xs font-semibold tracking-[0.2em] uppercase text-[#E04F45]">
               06 / Academic Foundation
             </div>
-            <h2 className="mt-3 text-3xl font-bold tracking-tight text-white sm:text-4xl">
+            <h2 className="mt-3 text-3xl font-bold tracking-tight text-[#F2F4F5] sm:text-4xl">
               Built on research. Designed for exploration.
             </h2>
-            <p className="mt-2 max-w-2xl text-sm text-zinc-400">
+            <p className="mt-2 max-w-2xl text-sm text-[#A7B1BA]">
               Grounded in peer-reviewed studies across Kolmogorov-Arnold Networks, representation autoencoders,
               attention mechanisms, SHAP interpretability, and Grad-CAM visual localization.
             </p>
           </div>
           <Link
             to="/research"
-            className="inline-flex w-fit items-center gap-2 rounded-md border border-zinc-700 bg-zinc-900 px-4 py-2 text-xs font-semibold text-white transition-colors hover:border-red-600"
+            className="inline-flex w-fit items-center gap-2 rounded-md border border-[#253A4D] bg-[#172633] px-4 py-2 text-xs font-semibold text-[#F2F4F5] transition-colors hover:border-[#E04F45]"
           >
             Explore Research <ArrowRight className="h-3.5 w-3.5" />
           </Link>
@@ -55,15 +55,15 @@ export function ResearchSection() {
 
         <div className="mt-10 grid gap-4 md:grid-cols-2">
           {RESEARCH_HIGHLIGHTS.map((p) => (
-            <div key={p.doi} className="rounded-lg border border-zinc-800 bg-zinc-900/40 p-5">
-              <div className="font-mono text-[10px] tracking-wider uppercase text-zinc-500">{p.topic}</div>
-              <h3 className="mt-2 text-base font-semibold text-white">{p.title}</h3>
-              <div className="mt-1 text-xs text-zinc-400">{p.meta}</div>
+            <div key={p.doi} className="rs-card p-5">
+              <div className="font-mono text-[10px] tracking-wider uppercase text-[#A7B1BA]">{p.topic}</div>
+              <h3 className="mt-2 text-base font-semibold text-[#F2F4F5]">{p.title}</h3>
+              <div className="mt-1 text-xs text-[#A7B1BA]">{p.meta}</div>
               <a
                 href={`https://doi.org/${p.doi}`}
                 target="_blank"
                 rel="noreferrer"
-                className="mt-3 inline-flex items-center gap-1 font-mono text-[11px] text-red-400 hover:underline"
+                className="mt-3 inline-flex items-center gap-1 font-mono text-[11px] text-[#E04F45] hover:underline"
               >
                 DOI: {p.doi} <ExternalLink className="h-3 w-3" />
               </a>

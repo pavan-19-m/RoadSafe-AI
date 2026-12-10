@@ -1,7 +1,7 @@
 title,authors,year,venue,doi,domain,relevance_to_roadsafe
 "KAN: Kolmogorov-Arnold Networks","Z. Liu et al.",2024,"arXiv:2404.19756","10.48550/arXiv.2404.19756","Neural Architecture","B-spline edge activation basis for Standalone KAN and HAKA"
-"TabKAN: Advancing Tabular Data Analysis using Kolmogorov-Arnold Network","TabKAN Authors",2025,"arXiv:2504.06559","10.48550/arXiv.2504.06559","Tabular KAN","Benchmarks KAN against GBDTs on tabular classification"
-"Kolmogorov-Arnold Network Autoencoders","KAN-AE Authors",2024,"arXiv:2410.02077","10.48550/arXiv.2410.02077","Autoencoder + KAN","Supports combining representation reconstruction with KAN"
+"TabKAN: Advancing Tabular Data Analysis using Kolmogorov-Arnold Network","A. Eslamian, A. A. Aghaei, Q. Cheng",2025,"arXiv:2504.06559","10.48550/arXiv.2504.06559","Tabular KAN","Benchmarks KAN against GBDTs on tabular classification"
+"Kolmogorov-Arnold Network Autoencoders","M. Moradi, S. Panahi, E. Bollt, Y.-C. Lai",2024,"arXiv:2410.02077","10.48550/arXiv.2410.02077","Autoencoder + KAN","Supports combining representation reconstruction with KAN"
 "TabNet: Attentive Interpretable Tabular Learning","S. O. Arik, T. Pfister",2021,"AAAI","10.1609/aaai.v35i8.16826","Tabular Attention","Motivates feature-wise attention weighting"
 "Prediction of Road Traffic Accident Severity Using Machine Learning Techniques in the Case of Addis Ababa","B. Z. Wubineh, Y. A. Asamenew, S. M. Kassa",2024,"EAI/Springer","10.1007/978-3-031-64495-5_10","Accident Severity ML","Directly studies Addis Ababa RTA dataset severity classification"
 "Identification of determinant factors for crash severity levels occurred in Addis Ababa City, Ethiopia, from 2017 to 2020","T. Bekelcho et al.",2023,"BMC Public Health","10.1186/s12889-023-16785-3","Crash Epidemiology","Validates Slight/Serious/Fatal severity factors"
