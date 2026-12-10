@@ -48,23 +48,23 @@ export function ReportsPage() {
     <div className="space-y-6">
       <PageHeader
         title="Research Reports"
-        subtitle="Generate and download verified Markdown evaluation reports from registered models."
+        subtitle="Generate and download verified Markdown and PDF evaluation reports from registered models."
       />
 
       {err && <ErrorAlert message={err} />}
 
       {(user?.role === "ADMIN" || user?.role === "ANALYST") && (
-        <form onSubmit={handleGenerate} className="flex flex-wrap gap-3 rounded-xl border border-slate-800 bg-slate-900/70 p-4">
+        <form onSubmit={handleGenerate} className="rs-card flex flex-wrap gap-3 p-4">
           <input
             type="text"
             value={title}
             onChange={(e) => setTitle(e.target.value)}
             required
-            className="flex-1 min-w-[220px] rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-xs text-slate-100"
+            className="min-w-[220px] flex-1 rounded-lg border border-[#253A4D] bg-[#101820] px-3 py-2 text-xs text-[#F2F4F5]"
           />
           <button
             type="submit"
-            className="inline-flex items-center gap-2 rounded-lg bg-teal-600 px-4 py-2 text-xs font-semibold text-white hover:bg-teal-500"
+            className="rs-btn-primary inline-flex items-center gap-2 px-4 py-2 text-xs"
           >
             <FileText className="h-3.5 w-3.5" /> Generate Report
           </button>
@@ -82,19 +82,28 @@ export function ReportsPage() {
               <div
                 key={r.id}
                 onClick={() => viewReport(r.id)}
-                className="flex cursor-pointer items-center justify-between rounded-xl border border-slate-800 bg-slate-900/70 p-4 hover:border-slate-700"
+                className="rs-card flex cursor-pointer items-center justify-between p-4 hover:border-[#E04F45]/60"
               >
                 <div>
-                  <div className="text-sm font-medium text-slate-100">{r.title}</div>
-                  <div className="text-xs text-slate-400">{r.report_type} &middot; {new Date(r.created_at).toLocaleString()}</div>
+                  <div className="text-sm font-medium text-[#F2F4F5]">{r.title}</div>
+                  <div className="text-xs text-[#A7B1BA]">{r.report_type} &middot; {new Date(r.created_at).toLocaleString()}</div>
                 </div>
-                <a
-                  href={`/api/v1/reports/${r.id}/download`}
-                  onClick={(e) => e.stopPropagation()}
-                  className="inline-flex items-center gap-1 rounded border border-slate-700 px-2.5 py-1 text-xs text-slate-300 hover:bg-slate-800"
-                >
-                  <Download className="h-3.5 w-3.5" /> .md
-                </a>
+                <div className="flex items-center gap-1.5">
+                  <a
+                    href={`/api/v1/reports/${r.id}/download?format=md`}
+                    onClick={(e) => e.stopPropagation()}
+                    className="inline-flex items-center gap-1 rounded border border-[#253A4D] px-2.5 py-1 text-xs text-[#F2F4F5] hover:border-[#E04F45]"
+                  >
+                    <Download className="h-3.5 w-3.5" /> .md
+                  </a>
+                  <a
+                    href={`/api/v1/reports/${r.id}/download?format=pdf`}
+                    onClick={(e) => e.stopPropagation()}
+                    className="inline-flex items-center gap-1 rounded border border-[#E04F45]/50 bg-[#E04F45]/15 px-2.5 py-1 text-xs text-[#F2F4F5] hover:bg-[#E04F45]/25"
+                  >
+                    <Download className="h-3.5 w-3.5" /> .pdf
+                  </a>
+                </div>
               </div>
             ))}
           </div>

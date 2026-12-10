@@ -6,21 +6,21 @@ export function SettingsPage() {
   return (
     <div className="space-y-6">
       <PageHeader title="Profile &amp; Settings" subtitle="Account identity, role permissions, and session details." />
-      <div className="max-w-xl rounded-xl border border-slate-800 bg-slate-900/70 p-5 space-y-3 text-sm">
-        <div className="flex justify-between border-b border-slate-800 pb-2">
-          <span className="text-slate-400">Full Name</span>
-          <span className="font-medium text-slate-100">{user?.full_name}</span>
+      <div className="rs-card max-w-xl space-y-3 p-5 text-sm">
+        <div className="flex justify-between border-b border-[#253A4D] pb-2">
+          <span className="text-[#A7B1BA]">Full Name</span>
+          <span className="font-medium text-[#F2F4F5]">{user?.full_name}</span>
         </div>
-        <div className="flex justify-between border-b border-slate-800 pb-2">
-          <span className="text-slate-400">Email</span>
-          <span className="font-medium text-slate-100">{user?.email}</span>
+        <div className="flex justify-between border-b border-[#253A4D] pb-2">
+          <span className="text-[#A7B1BA]">Email</span>
+          <span className="font-medium text-[#F2F4F5]">{user?.email}</span>
         </div>
-        <div className="flex justify-between border-b border-slate-800 pb-2">
-          <span className="text-slate-400">Assigned Role</span>
+        <div className="flex justify-between border-b border-[#253A4D] pb-2">
+          <span className="text-[#A7B1BA]">Assigned Role</span>
           <StatusBadge status={user?.role || "VIEWER"} />
         </div>
         <div className="flex justify-between">
-          <span className="text-slate-400">Account Status</span>
+          <span className="text-[#A7B1BA]">Account Status</span>
           <StatusBadge status={user?.is_active ? "ACTIVE" : "INACTIVE"} />
         </div>
       </div>

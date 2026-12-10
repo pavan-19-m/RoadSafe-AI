@@ -56,7 +56,7 @@ export function AnalysisPage() {
           <select
             value={dsId}
             onChange={(e) => setSelectedDs(e.target.value)}
-            className="rounded-lg border border-slate-700 bg-slate-900 px-3 py-1.5 text-xs text-slate-100"
+            className="rounded-lg border border-[#253A4D] bg-[#172633] px-3 py-1.5 text-xs text-[#F2F4F5]"
           >
             {datasets.map((d) => (
               <option key={d.id} value={d.id}>{d.name}</option>
@@ -71,15 +71,15 @@ export function AnalysisPage() {
         <ErrorAlert message={(error as Error).message} />
       ) : eda ? (
         <div className="space-y-6">
-          <div className="rounded-xl border border-slate-800 bg-slate-900/70 p-4">
+          <div className="rs-card p-4">
             <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-              <h2 className="text-sm font-semibold text-slate-200">
+              <h2 className="text-sm font-semibold text-[#F2F4F5]">
                 Severity Cross-Tabulation by Feature ({eda.total_records.toLocaleString()} records)
               </h2>
               <select
                 value={activeDim || ""}
                 onChange={(e) => setDim(e.target.value)}
-                className="rounded-lg border border-slate-700 bg-slate-950 px-3 py-1.5 text-xs text-slate-200"
+                className="rounded-lg border border-[#253A4D] bg-[#101820] px-3 py-1.5 text-xs text-[#F2F4F5]"
               >
                 {availableDims.map((k) => (
                   <option key={k} value={k}>{k}</option>
@@ -89,9 +89,9 @@ export function AnalysisPage() {
             <div className="h-72">
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={ctData}>
-                  <XAxis dataKey="category" stroke="#94a3b8" fontSize={11} />
-                  <YAxis stroke="#94a3b8" fontSize={11} />
-                  <Tooltip contentStyle={{ backgroundColor: "#0f172a", borderColor: "#1e293b", color: "#f1f5f9" }} />
+                  <XAxis dataKey="category" stroke="#A7B1BA" fontSize={11} />
+                  <YAxis stroke="#A7B1BA" fontSize={11} />
+                  <Tooltip contentStyle={{ backgroundColor: "#172633", borderColor: "#253A4D", color: "#F2F4F5" }} />
                   <Legend />
                   <Bar dataKey="Minor" stackId="a" fill="#10b981" />
                   <Bar dataKey="Serious" stackId="a" fill="#f59e0b" />

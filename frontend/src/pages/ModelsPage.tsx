@@ -52,6 +52,12 @@ export function ModelsPage() {
     queryFn: () => apiRequest<ModelItem[]>("/models"),
   });
 
+  const { data: ablation } = useQuery({
+    queryKey: ["models-ablation"],
+    queryFn: () =>
+      apiRequest<{ available: boolean; results: Record<string, { accuracy?: number; balanced_accuracy?: number; macro_f1?: number; weighted_f1?: number; parameter_count?: number; calibration?: { brier_score?: number; ece?: number } }> }>("/models/ablation"),
+  });
+
   const { data: jobs } = useQuery({
     queryKey: ["training-jobs"],
     queryFn: () => apiRequest<JobItem[]>("/training"),
@@ -105,11 +111,11 @@ export function ModelsPage() {
       {err && <ErrorAlert message={err} />}
 
       {(user?.role === "ADMIN" || user?.role === "ANALYST") && datasets && datasets.length > 0 && (
-        <form onSubmit={handleStartTraining} className="grid gap-3 rounded-xl border border-slate-800 bg-slate-900/70 p-4 sm:grid-cols-4">
+        <form onSubmit={handleStartTraining} className="rs-card grid gap-3 p-4 sm:grid-cols-4">
           <select
             value={datasetId || datasets[0].id}
             onChange={(e) => setDatasetId(e.target.value)}
-            className="rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-xs text-slate-100"
+            className="rounded-lg border border-[#253A4D] bg-[#101820] px-3 py-2 text-xs text-[#F2F4F5]"
           >
             {datasets.map((d) => (
               <option key={d.id} value={d.id}>{d.name}</option>
@@ -121,7 +127,7 @@ export function ModelsPage() {
             max={50}
             value={epochs}
             onChange={(e) => setEpochs(Number(e.target.value))}
-            className="rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-xs text-slate-100"
+            className="rounded-lg border border-[#253A4D] bg-[#101820] px-3 py-2 text-xs text-[#F2F4F5]"
             aria-label="Epochs"
           />
           <input
@@ -131,12 +137,12 @@ export function ModelsPage() {
             max={0.05}
             value={lr}
             onChange={(e) => setLr(Number(e.target.value))}
-            className="rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-xs text-slate-100"
+            className="rounded-lg border border-[#253A4D] bg-[#101820] px-3 py-2 text-xs text-[#F2F4F5]"
             aria-label="Learning Rate"
           />
           <button
             type="submit"
-            className="inline-flex items-center justify-center gap-2 rounded-lg bg-teal-600 px-3 py-2 text-xs font-semibold text-white hover:bg-teal-500"
+            className="rs-btn-primary inline-flex items-center justify-center gap-2 px-3 py-2 text-xs"
           >
             <Play className="h-3.5 w-3.5" /> Train All 4 Models
           </button>
@@ -149,26 +155,26 @@ export function ModelsPage() {
         <EmptyState title="No trained models yet" description="Start a training job above to evaluate all 4 tabular models." />
       ) : (
         <>
-          <div className="rounded-xl border border-slate-800 bg-slate-900/70 p-4">
-            <h2 className="mb-4 text-sm font-semibold text-slate-200">Test Set Benchmark Comparison</h2>
+          <div className="rs-card p-4">
+            <h2 className="mb-4 text-sm font-semibold text-[#F2F4F5]">Test Set Benchmark Comparison</h2>
             <div className="h-72">
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={chartData}>
-                  <XAxis dataKey="name" stroke="#94a3b8" fontSize={11} />
-                  <YAxis domain={[0, 1]} stroke="#94a3b8" fontSize={11} />
-                  <Tooltip contentStyle={{ backgroundColor: "#0f172a", borderColor: "#1e293b", color: "#f1f5f9" }} />
+                  <XAxis dataKey="name" stroke="#A7B1BA" fontSize={11} />
+                  <YAxis domain={[0, 1]} stroke="#A7B1BA" fontSize={11} />
+                  <Tooltip contentStyle={{ backgroundColor: "#172633", borderColor: "#253A4D", color: "#F2F4F5" }} />
                   <Legend />
                   <Bar dataKey="Accuracy" fill="#38bdf8" />
-                  <Bar dataKey="MacroF1" fill="#14b8a6" />
+                  <Bar dataKey="MacroF1" fill="#E04F45" />
                   <Bar dataKey="WeightedF1" fill="#f59e0b" />
                 </BarChart>
               </ResponsiveContainer>
             </div>
           </div>
 
-          <div className="overflow-x-auto rounded-xl border border-slate-800 bg-slate-900/70">
+          <div className="rs-card overflow-x-auto">
             <table className="w-full text-left text-xs">
-              <thead className="border-b border-slate-800 text-slate-400">
+              <thead className="border-b border-[#253A4D] text-[#A7B1BA]">
                 <tr>
                   <th className="px-4 py-3">Model</th>
                   <th className="px-4 py-3">Version</th>
@@ -179,24 +185,58 @@ export function ModelsPage() {
                   <th className="px-4 py-3">Status</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-800/70">
+              <tbody className="divide-y divide-[#253A4D]/60">
                 {models?.map((m) => (
                   <tr key={m.id}>
-                    <td className="px-4 py-3 font-medium text-slate-100">
+                    <td className="px-4 py-3 font-medium text-[#F2F4F5]">
                       <div>{m.name}</div>
-                      <div className="text-[11px] text-slate-400">{m.architecture}</div>
+                      <div className="text-[11px] text-[#A7B1BA]">{m.architecture}</div>
                     </td>
-                    <td className="px-4 py-3 text-slate-300">v{m.version}</td>
-                    <td className="px-4 py-3 text-slate-200">{m.metrics?.accuracy?.toFixed(4) ?? "N/A"}</td>
-                    <td className="px-4 py-3 font-semibold text-teal-300">{m.metrics?.macro_f1?.toFixed(4) ?? "N/A"}</td>
-                    <td className="px-4 py-3 text-slate-200">{m.metrics?.weighted_f1?.toFixed(4) ?? "N/A"}</td>
-                    <td className="px-4 py-3 text-slate-400">{m.metrics?.test_samples ?? "N/A"}</td>
+                    <td className="px-4 py-3 text-[#A7B1BA]">v{m.version}</td>
+                    <td className="px-4 py-3 font-mono text-[#F2F4F5]">{m.metrics?.accuracy?.toFixed(4) ?? "N/A"}</td>
+                    <td className="px-4 py-3 font-mono font-semibold text-[#E04F45]">{m.metrics?.macro_f1?.toFixed(4) ?? "N/A"}</td>
+                    <td className="px-4 py-3 font-mono text-[#F2F4F5]">{m.metrics?.weighted_f1?.toFixed(4) ?? "N/A"}</td>
+                    <td className="px-4 py-3 font-mono text-[#A7B1BA]">{m.metrics?.test_samples ?? "N/A"}</td>
                     <td className="px-4 py-3"><StatusBadge status={m.status} /></td>
                   </tr>
                 ))}
               </tbody>
             </table>
           </div>
+
+          {ablation?.available && (
+            <div className="rs-card overflow-x-auto p-4">
+              <h2 className="mb-3 text-sm font-semibold text-[#F2F4F5]">
+                HAKA Ablation Study &amp; Majority-Class Baseline (Addis Ababa RTA, N=1,848 Test)
+              </h2>
+              <table className="w-full text-left text-xs">
+                <thead className="border-b border-[#253A4D] text-[#A7B1BA]">
+                  <tr>
+                    <th className="py-2 pr-4">Variant / Baseline</th>
+                    <th className="py-2 pr-4">Accuracy</th>
+                    <th className="py-2 pr-4">Balanced Acc</th>
+                    <th className="py-2 pr-4">Macro-F1</th>
+                    <th className="py-2 pr-4">Weighted-F1</th>
+                    <th className="py-2 pr-4">Brier</th>
+                    <th className="py-2">Params</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[#253A4D]/60">
+                  {Object.entries(ablation.results).map(([variant, met]) => (
+                    <tr key={variant}>
+                      <td className="py-2 pr-4 font-mono text-[#F2F4F5]">{variant}</td>
+                      <td className="py-2 pr-4 font-mono">{met.accuracy?.toFixed(4) ?? "N/A"}</td>
+                      <td className="py-2 pr-4 font-mono text-[#A7B1BA]">{met.balanced_accuracy?.toFixed(4) ?? "N/A"}</td>
+                      <td className="py-2 pr-4 font-mono font-semibold text-[#E04F45]">{met.macro_f1?.toFixed(4) ?? "N/A"}</td>
+                      <td className="py-2 pr-4 font-mono">{met.weighted_f1?.toFixed(4) ?? "N/A"}</td>
+                      <td className="py-2 pr-4 font-mono text-[#A7B1BA]">{met.calibration?.brier_score?.toFixed(4) ?? "—"}</td>
+                      <td className="py-2 font-mono text-[#A7B1BA]">{met.parameter_count?.toLocaleString() ?? "—"}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
         </>
       )}
 
