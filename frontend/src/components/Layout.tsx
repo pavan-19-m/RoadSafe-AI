@@ -38,7 +38,9 @@ const NAV_ITEMS: NavItem[] = [
   { to: "/images", label: "Accident Intelligence", icon: <Camera className="h-4 w-4" /> },
   { to: "/gallery", label: "Grad-CAM Studio", icon: <Images className="h-4 w-4" /> },
   { to: "/explainability/shap", label: "SHAP Explainability", icon: <Sparkles className="h-4 w-4" /> },
-  { to: "/models", label: "Models & Ablation", icon: <Layers className="h-4 w-4" /> },
+  { to: "/models/training", label: "Model Training", icon: <Layers className="h-4 w-4" />, roles: ["ADMIN"] },
+{ to: "/models/registry", label: "Model Registry", icon: <Layers className="h-4 w-4" /> },
+{ to: "/models", label: "Models & Ablation", icon: <Layers className="h-4 w-4" /> },
   { to: "/datasets", label: "Dataset Intelligence", icon: <Database className="h-4 w-4" /> },
   { to: "/analysis", label: "EDA & Quality", icon: <BarChart3 className="h-4 w-4" /> },
   { to: "/hotspots", label: "Hotspot Analytics", icon: <MapPin className="h-4 w-4" /> },
@@ -102,6 +104,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
             <NavLink
               key={item.to}
               to={item.to}
+              end={item.to === "/models"}
               onClick={() => setOpen(false)}
               className={({ isActive }) =>
                 `flex items-center gap-2.5 rounded-lg px-3 py-2 text-xs font-medium transition-colors ${

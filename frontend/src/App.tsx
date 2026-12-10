@@ -13,6 +13,7 @@ const DatasetsPage = lazy(() => import("./pages/DatasetsPage").then((m) => ({ de
 const AnalysisPage = lazy(() => import("./pages/AnalysisPage").then((m) => ({ default: m.AnalysisPage })));
 const HotspotsPage = lazy(() => import("./pages/HotspotsPage").then((m) => ({ default: m.HotspotsPage })));
 const ModelsPage = lazy(() => import("./pages/ModelsPage").then((m) => ({ default: m.ModelsPage })));
+const TrainingPage = lazy(() => import("./pages/TrainingPage").then((m) => ({ default: m.TrainingPage })));
 const PredictionPage = lazy(() => import("./pages/PredictionPage").then((m) => ({ default: m.PredictionPage })));
 const SimulatorPage = lazy(() => import("./pages/SimulatorPage").then((m) => ({ default: m.SimulatorPage })));
 const BatchPredictionPage = lazy(() => import("./pages/BatchPredictionPage").then((m) => ({ default: m.BatchPredictionPage })));
@@ -92,7 +93,7 @@ export default function App() {
                 <Route path="/analysis" element={<ProtectedLayout><AnalysisPage /></ProtectedLayout>} />
                 <Route path="/hotspots" element={<ProtectedLayout><HotspotsPage /></ProtectedLayout>} />
                 <Route path="/models" element={<ProtectedLayout><ModelsPage /></ProtectedLayout>} />
-                <Route path="/models/training" element={<ProtectedLayout><ModelsPage /></ProtectedLayout>} />
+                <Route path="/models/training" element={<ProtectedLayout roles={["ADMIN"]}><TrainingPage /></ProtectedLayout>} />
                 <Route path="/models/registry" element={<ProtectedLayout><ModelsPage /></ProtectedLayout>} />
                 <Route path="/models/evaluation" element={<ProtectedLayout><ModelsPage /></ProtectedLayout>} />
                 <Route path="/prediction" element={<ProtectedLayout roles={["ADMIN", "ANALYST"]}><PredictionPage /></ProtectedLayout>} />
