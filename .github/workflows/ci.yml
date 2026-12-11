@@ -2,7 +2,7 @@ name: RoadSafe AI CI
 
 on:
   push:
-    branches: [main, develop, "feature/**"]
+    branches: [main, develop, "feature/**", "upgrade/roadsafe-final"]
   pull_request:
     branches: [main, develop]
 
