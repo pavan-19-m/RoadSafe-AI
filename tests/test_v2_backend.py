@@ -4,7 +4,22 @@ import io
 import os
 import sys
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
-os.environ["DATABASE_URL"] = "sqlite:///./data/test_roadsafe_v2.db"
+# Isolate CI and local test runtime from application data.
+import tempfile
+from pathlib import Path
+
+_TEST_RUNTIME = Path(tempfile.mkdtemp(prefix="roadsafe-ci-"))
+
+os.environ["DATABASE_URL"] = (
+    f"sqlite:///{(_TEST_RUNTIME / 'test_roadsafe_v2.db').as_posix()}"
+)
+os.environ["STORAGE_BACKEND"] = "local"
+os.environ["LOCAL_STORAGE_DIR"] = (
+    _TEST_RUNTIME / "storage_objects"
+).as_posix()
+os.environ["USE_CELERY_BROKER"] = "false"
+os.environ["APP_ENV"] = "test"
+
 import numpy as np
 import pandas as pd
 import pytest
@@ -238,32 +253,106 @@ def test_image_structured_report_and_20plus_batch_experiment(client: TestClient)
     assert len(exps.json()) >= 1
 
 
-def test_shap_human_readable_reasoning_report(client: TestClient):
-    analyst_hdr = _login(client, "analyst@roadsafe.ai", "Analyst@12345")
-    models_resp = client.get("/api/v1/models", headers=analyst_hdr)
-    if models_resp.status_code == 200 and not any(m["model_type"] == "logistic_regression" and m["status"] == "ACTIVE" for m in models_resp.json()):
-        up = client.post(
-            "/api/v1/datasets",
+
+@pytest.fixture(scope="module")
+def active_logistic_model(client):
+    import time
+
+    analyst_hdr = _login(
+        client, "analyst@roadsafe.ai", "Analyst@12345"
+    )
+    admin_hdr = _login(
+        client, "admin@roadsafe.ai", "Admin@12345"
+    )
+
+    up = client.post(
+        "/api/v1/datasets",
+        headers=analyst_hdr,
+        files={
+            "file": (
+                "ci_training.csv",
+                _make_sample_csv_bytes(90),
+                "text/csv",
+            )
+        },
+        data={
+            "name": "CI Logistic Regression Dataset",
+            "is_synthetic": "true",
+        },
+    )
+    assert up.status_code == 201, up.text
+
+    tr = client.post(
+        "/api/v1/training",
+        headers=analyst_hdr,
+        json={
+            "dataset_id": up.json()["id"],
+            "model_types": ["logistic_regression"],
+        },
+    )
+    assert tr.status_code in (200, 201, 202), tr.text
+    job_id = tr.json()["id"]
+
+    deadline = time.monotonic() + 120
+
+    while time.monotonic() < deadline:
+        st = client.get(
+            f"/api/v1/training/{job_id}",
             headers=analyst_hdr,
-            files={"file": ("shap_seed.csv", _make_sample_csv_bytes(90), "text/csv")},
-            data={"name": "SHAP Seed Dataset", "is_synthetic": "true"},
         )
-        assert up.status_code == 201, up.text
-        ds_id = up.json()["id"]
-        tr = client.post(
-            "/api/v1/training",
-            headers=analyst_hdr,
-            json={"dataset_id": ds_id, "model_types": ["logistic_regression"]},
-        )
-        assert tr.status_code in (200, 201, 202), tr.text
-        job_id = tr.json()["id"]
-        import time as _time
-        for _ in range(30):
-            st = client.get(f"/api/v1/training/{job_id}", headers=analyst_hdr)
-            if st.status_code == 200 and st.json()["status"] in ("COMPLETED", "FAILED"):
-                assert st.json()["status"] == "COMPLETED", st.json()
-                break
-            _time.sleep(0.2)
+        assert st.status_code == 200, st.text
+
+        status = st.json()["status"]
+
+        if status == "COMPLETED":
+            break
+
+        assert status not in ("FAILED", "CANCELLED"), st.text
+        time.sleep(0.5)
+    else:
+        pytest.fail("Test model training timed out")
+
+    models = client.get(
+        "/api/v1/models?model_type=logistic_regression",
+        headers=admin_hdr,
+    )
+    assert models.status_code == 200, models.text
+
+    candidates = [
+        m for m in models.json()
+        if m.get("training_job_id") == job_id
+    ]
+    assert len(candidates) == 1, models.text
+
+    model = candidates[0]
+    assert model["status"] == "INACTIVE", model
+
+    endpoint = f"/api/v1/models/{model['id']}/status"
+
+    denied = client.patch(
+        endpoint,
+        params={"status_value": "ACTIVE"},
+        headers=analyst_hdr,
+    )
+    assert denied.status_code == 403, denied.text
+
+    activated = client.patch(
+        endpoint,
+        params={"status_value": "ACTIVE"},
+        headers=admin_hdr,
+    )
+    assert activated.status_code == 200, activated.text
+    assert activated.json()["status"] == "ACTIVE"
+
+    return activated.json()
+
+
+def test_shap_human_readable_reasoning_report(
+    client: TestClient, active_logistic_model
+):
+    analyst_hdr = _login(
+        client, "analyst@roadsafe.ai", "Analyst@12345"
+    )
 
     res = client.post(
         "/api/v1/explanations/shap",
@@ -320,7 +409,9 @@ def test_gradcam_rgba_and_grayscale_handling():
         assert len(res["overlay_png"]) > 100
 
 
-def test_pdf_report_hotspots_ablation_and_batch_predict(client: TestClient):
+def test_pdf_report_hotspots_ablation_and_batch_predict(
+    client: TestClient, active_logistic_model
+):
     analyst_hdr = _login(client, "analyst@roadsafe.ai", "Analyst@12345")
 
     # Upload dataset with city & road_type for hotspots
@@ -356,37 +447,35 @@ def test_pdf_report_hotspots_ablation_and_batch_predict(client: TestClient):
     abl = client.get("/api/v1/models/ablation", headers=analyst_hdr)
     assert abl.status_code == 200
 
-    # Insufficient feature coverage must remain rejected.
+    # Reject inputs with insufficient model feature coverage.
+    incompatible_df = pd.DataFrame({
+        "Day_of_week": ["Monday"] * 15,
+    })
+
     incompatible = client.post(
         "/api/v1/predictions/batch?model_type=logistic_regression&include_shap=false",
         headers=analyst_hdr,
-        files={"file": ("batch.csv", _make_sample_csv_bytes(15), "text/csv")},
+        files={
+            "file": (
+                "incompatible.csv",
+                incompatible_df.to_csv(index=False).encode("utf-8"),
+                "text/csv",
+            )
+        },
     )
     assert incompatible.status_code == 422, incompatible.text
     assert "fewer than half" in incompatible.json()["detail"]
 
-    # Schema-compatible synthetic fixture for the saved model.
-    batch_df = pd.DataFrame([
-        {
-            "latitude": 12.97,
-            "longitude": 77.59,
-            "hour": i % 24,
-            "day_of_week": ["Monday", "Friday", "Sunday"][i % 3],
-            "lanes": 2,
-            "traffic_signal": i % 2,
-            "temperature": 25 + i % 5,
-            "vehicles_involved": 1 + i % 3,
-            "is_peak_hour": i % 2,
-            "city": "Bangalore",
-            "state": "Karnataka",
-            "road_type": ["urban", "highway", "rural"][i % 3],
-            "weather": ["clear", "rain", "fog"][i % 3],
-            "visibility": ["high", "medium", "low"][i % 3],
-            "traffic_density": ["low", "medium", "high"][i % 3],
-            "festival": "Missing",
-        }
-        for i in range(15)
-    ])
+    # Match the controlled training dataset's feature schema.
+    batch_df = pd.read_csv(
+        io.BytesIO(_make_sample_csv_bytes(15))
+    )
+    batch_df = batch_df.drop(
+        columns=["Accident_severity", "Number_of_casualties"]
+    )
+    batch_df["Time"] = [
+        f"{i % 24:02d}:45:00" for i in range(15)
+    ]
 
     batch = client.post(
         "/api/v1/predictions/batch?model_type=logistic_regression&include_shap=false",
