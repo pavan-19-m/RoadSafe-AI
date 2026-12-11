@@ -8,12 +8,14 @@ from ...db.models import AuditLog, Dataset, ImageAnalysis, ModelRecord, Predicti
 from ...db.session import get_db
 from ...security.rbac import Role, get_current_user, require_roles
 
+from ...services.dataset_service import dataset_source_kind
+
 router = APIRouter(tags=["Dashboard & Admin"])
 
 
 @router.get("/dashboard/summary")
 def dashboard_summary(db: Session = Depends(get_db), _: User = Depends(get_current_user)):
-    datasets = db.query(Dataset).order_by(Dataset.created_at.desc()).all()
+    datasets = db.query(Dataset).filter(Dataset.status != "ARCHIVED").order_by(Dataset.created_at.desc()).all()
     total_records = sum(d.row_count for d in datasets)
     latest_dataset = datasets[0] if datasets else None
     severity_dist = latest_dataset.quality_summary.get("class_distribution", {}) if latest_dataset else {}
@@ -27,9 +29,8 @@ def dashboard_summary(db: Session = Depends(get_db), _: User = Depends(get_curre
         .order_by(ModelRecord.created_at.desc())
         .all()
     )
-    best_model = None
-    if tabular_models:
-        best_model = max(tabular_models, key=lambda m: float((m.metrics or {}).get("macro_f1", 0.0)))
+    active_haka = [model for model in tabular_models if model.model_type == "haka"]
+    best_model = max(active_haka, key=lambda model: model.version, default=None)
 
     latest_job = db.query(TrainingJob).order_by(TrainingJob.created_at.desc()).first()
     recent_preds = db.query(Prediction).order_by(Prediction.created_at.desc()).limit(5).all()
@@ -64,7 +65,7 @@ def dashboard_summary(db: Session = Depends(get_db), _: User = Depends(get_curre
             "id": latest_dataset.id,
             "name": latest_dataset.name,
             "row_count": latest_dataset.row_count,
-            "is_synthetic": latest_dataset.is_synthetic,
+            "is_synthetic": dataset_source_kind(latest_dataset) == "synthetic",
         }
         if latest_dataset
         else None,

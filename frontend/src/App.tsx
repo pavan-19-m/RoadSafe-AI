@@ -93,8 +93,8 @@ export default function App() {
                 <Route path="/analysis" element={<ProtectedLayout><AnalysisPage /></ProtectedLayout>} />
                 <Route path="/hotspots" element={<ProtectedLayout><HotspotsPage /></ProtectedLayout>} />
                 <Route path="/models" element={<ProtectedLayout><ModelsPage /></ProtectedLayout>} />
-                <Route path="/models/training" element={<ProtectedLayout roles={["ADMIN"]}><TrainingPage /></ProtectedLayout>} />
-                <Route path="/models/registry" element={<ProtectedLayout><ModelsPage /></ProtectedLayout>} />
+                <Route path="/models/training" element={<ProtectedLayout roles={["ADMIN", "ANALYST"]}><TrainingPage /></ProtectedLayout>} />
+                <Route path="/models/registry" element={<ProtectedLayout><ModelsPage mode="registry" /></ProtectedLayout>} />
                 <Route path="/models/evaluation" element={<ProtectedLayout><ModelsPage /></ProtectedLayout>} />
                 <Route path="/prediction" element={<ProtectedLayout roles={["ADMIN", "ANALYST"]}><PredictionPage /></ProtectedLayout>} />
                 <Route path="/simulator" element={<ProtectedLayout roles={["ADMIN", "ANALYST"]}><SimulatorPage /></ProtectedLayout>} />

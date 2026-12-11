@@ -27,6 +27,7 @@ class HAKAModel(nn.Module):
         use_autoencoder: bool = True,
         use_attention: bool = True,
         use_residual: bool = False,
+        ablation: str | None = None,
     ):
         super().__init__()
         self.input_dim = input_dim
@@ -35,18 +36,32 @@ class HAKAModel(nn.Module):
         self.kan_hidden_dim = kan_hidden_dim
         self.grid_size = grid_size
         self.spline_order = spline_order
-        self.reconstruction_weight = reconstruction_weight
-        self.use_autoencoder = use_autoencoder
-        self.use_attention = use_attention
+        self.ablation = ablation
+        self.reconstruction_weight = 0.0 if ablation == "autoencoder" else reconstruction_weight
+        self.use_autoencoder = use_autoencoder and ablation != "autoencoder"
+        self.use_attention = use_attention and ablation != "attention"
         self.use_residual = use_residual
 
-        effective_dim = latent_dim if use_autoencoder else input_dim
-        self.autoencoder = Autoencoder(input_dim=input_dim, latent_dim=latent_dim) if use_autoencoder else None
-        self.attention = LatentFeatureAttention(latent_dim=effective_dim) if use_attention else None
+        effective_dim = latent_dim if self.use_autoencoder or ablation == "autoencoder" else input_dim
+
+        if ablation == "autoencoder":
+            self.autoencoder = nn.Linear(input_dim, latent_dim)
+        elif self.use_autoencoder:
+            self.autoencoder = Autoencoder(input_dim=input_dim, latent_dim=latent_dim)
+        else:
+            self.autoencoder = None
+
+        self.attention = LatentFeatureAttention(latent_dim=effective_dim) if self.use_attention else None
         self.residual_proj = nn.Linear(input_dim, kan_hidden_dim) if use_residual else None
-        self.kan1 = KANLinear(effective_dim, kan_hidden_dim, grid_size=grid_size, spline_order=spline_order)
+
+        self.kan1 = (
+            nn.Sequential(nn.Linear(effective_dim, kan_hidden_dim), nn.GELU())
+            if ablation == "kan"
+            else KANLinear(effective_dim, kan_hidden_dim, grid_size=grid_size, spline_order=spline_order)
+        )
         self.norm1 = nn.LayerNorm(kan_hidden_dim)
-        self.kan2 = KANLinear(kan_hidden_dim, kan_hidden_dim, grid_size=grid_size, spline_order=spline_order)
+        self.kan2 = (nn.Sequential(nn.Linear(kan_hidden_dim, kan_hidden_dim), nn.GELU()) if ablation == "kan"
+                     else KANLinear(kan_hidden_dim, kan_hidden_dim, grid_size=grid_size, spline_order=spline_order))
         self.norm2 = nn.LayerNorm(kan_hidden_dim)
         self.classifier = nn.Sequential(
             nn.Linear(kan_hidden_dim, kan_hidden_dim),
@@ -56,7 +71,9 @@ class HAKAModel(nn.Module):
         )
 
     def forward(self, x: torch.Tensor) -> dict:
-        if self.autoencoder is not None:
+        if self.ablation == "autoencoder":
+            z, x_rec = self.autoencoder(x), None
+        elif self.autoencoder is not None:
             z, x_rec = self.autoencoder(x)
         else:
             z, x_rec = x, x
@@ -93,12 +110,12 @@ class HAKAModel(nn.Module):
     def compute_loss(self, x: torch.Tensor, y: torch.Tensor, class_weights: torch.Tensor = None) -> dict:
         out = self.forward(x)
         cls_loss = F.cross_entropy(out["logits"], y, weight=class_weights)
-        if self.autoencoder is not None:
+        if self.use_autoencoder and out["x_reconstructed"] is not None:
             rec_loss = F.mse_loss(out["x_reconstructed"], x)
-            total_loss = cls_loss + self.reconstruction_weight * rec_loss
         else:
-            rec_loss = torch.zeros((), device=x.device, dtype=x.dtype)
-            total_loss = cls_loss
+            rec_loss = cls_loss.new_zeros(())
+
+        total_loss = cls_loss + self.reconstruction_weight * rec_loss
         return {
             "total_loss": total_loss,
             "classification_loss": cls_loss,

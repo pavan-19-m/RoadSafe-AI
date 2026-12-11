@@ -2,6 +2,7 @@ import { useState, type FormEvent } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { LineChart, Line, XAxis, YAxis, Tooltip, ResponsiveContainer } from "recharts";
 import { apiRequest } from "../lib/api";
+import { useAuth } from "../lib/auth";
 import { ErrorAlert, PageHeader, StatusBadge } from "../components/UiPrimitives";
 
 const algorithms = ["haka", "standalone_kan", "logistic_regression", "gradient_boosting", "random_forest", "majority"];
@@ -14,6 +15,7 @@ interface Job {
   configuration: { data_validation?: unknown };
 }
 export function TrainingPage() {
+  const { user } = useAuth();
   const [ids, setIds] = useState<string[]>([]);
   const [excluded, setExcluded] = useState<string[]>([]);
   const [search, setSearch] = useState("");
@@ -105,7 +107,7 @@ export function TrainingPage() {
           {JSON.stringify(job.configuration.data_validation ?? {}, null, 2)}{"\n"}{job.logs.join("\n")}
         </pre></details>
         {["RUNNING", "QUEUED"].includes(job.status) && <button type="button" onClick={() => void act(() => apiRequest(`/training/${job.id}/cancel`, { method: "POST" }))}>Cancel</button>}
-        {["FAILED", "CANCELLED"].includes(job.status) && <button type="button" onClick={() => void act(() => apiRequest(`/training/${job.id}/retry`, { method: "POST" }))}>Retry</button>}
+        {user?.role === "ADMIN" && ["FAILED", "CANCELLED"].includes(job.status) && <button type="button" onClick={() => void act(() => apiRequest(`/training/${job.id}/retry`, { method: "POST" }))}>Retry</button>}
       </section>;
     })}
   </div>;

@@ -2,6 +2,7 @@
 
 import hashlib
 import io
+import uuid
 from typing import Any, Dict, List, Optional
 import numpy as np
 import pandas as pd
@@ -10,10 +11,20 @@ from sqlalchemy.orm import Session
 from ..core.config import get_settings
 from ..core.exceptions import AppError, NotFoundError
 from ..db.models import Dataset, DatasetVersion
+from ..ml.schema_mapping import CsvMapping
 from ..ml.preprocessing import LABEL_MAPPING, REVERSE_LABEL_MAPPING, clean_and_validate_dataframe, parse_hour_column
 from ..security.upload_security import sanitize_filename, validate_csv_upload
 from ..storage.factory import get_storage
 from .audit_service import log_audit_event
+
+
+LEGACY_SYNTHETIC_SHA256 = "0bdff15194ac009a8956b20a41bccb5dc2c7d3c4d7baaab8732dc7ff693b100a"
+
+
+def dataset_source_kind(dataset: Dataset) -> str:
+    if dataset.is_synthetic or dataset.file_hash == LEGACY_SYNTHETIC_SHA256:
+        return "synthetic"
+    return dataset.quality_summary.get("source_kind", "unknown")
 
 
 def _parse_csv_bytes(content: bytes) -> pd.DataFrame:
@@ -39,6 +50,8 @@ def ingest_dataset_bytes(
     license_name: Optional[str] = None,
     target_column: Optional[str] = None,
     is_synthetic: bool = False,
+    mapping: CsvMapping | None = None,
+    source_kind: str = "unknown",
 ) -> Dataset:
     validate_csv_upload(filename, content)
     df = _parse_csv_bytes(content)
@@ -48,14 +61,24 @@ def ingest_dataset_bytes(
         raise AppError(f"Dataset exceeds max row limit ({settings.MAX_DATASET_ROWS})", status_code=413)
 
     try:
-        _, quality = clean_and_validate_dataframe(df, target_column=target_column)
+        mapped = mapping.apply(df) if mapping else None
+        if mapped is not None:
+            if "__target__" not in mapped or mapped["__target__"].isna().any():
+                raise ValueError("Every labelled training row must have a compatible mapped target")
+            mapped["accident_severity"] = mapped.pop("__target__").map(REVERSE_LABEL_MAPPING)
+        _, quality = clean_and_validate_dataframe(mapped if mapped is not None else df, target_column=target_column)
+        quality["source_kind"] = "synthetic" if is_synthetic else source_kind
     except ValueError as exc:
         raise AppError(str(exc), status_code=400)
 
     file_hash = hashlib.sha256(content).hexdigest()
     safe_name = sanitize_filename(filename)
-    storage_key = f"datasets/{safe_name}"
+    storage_key = f"datasets/{uuid.uuid4().hex}/{safe_name}"
     get_storage().put_bytes(storage_key, content, content_type="text/csv")
+
+    if file_hash == LEGACY_SYNTHETIC_SHA256:
+        is_synthetic = True
+        quality["source_kind"] = "synthetic"
 
     col_schema = {str(c).strip().lower(): str(df[c].dtype) for c in df.columns}
     ds = Dataset(
@@ -84,7 +107,8 @@ def ingest_dataset_bytes(
         dataset_id=ds.id,
         version=1,
         file_hash=file_hash,
-        preprocessing_config={"selected_features": quality["selected_features"]},
+        preprocessing_config={"selected_features": quality["selected_features"],
+                              "mapping": mapping.model_dump() if mapping else None},
         split_summary={},
     )
     db.add(ver)
@@ -121,6 +145,11 @@ def get_dataset_preview(db: Session, dataset_id: str, limit: int = 25, offset: i
 def compute_dataset_eda(db: Session, dataset_id: str, feature: Optional[str] = None) -> dict:
     ds = get_dataset_or_404(db, dataset_id)
     df_raw = load_dataset_dataframe(ds)
+    version = db.query(DatasetVersion).filter_by(dataset_id=ds.id).order_by(DatasetVersion.version.desc()).first()
+    mapping = version.preprocessing_config.get("mapping") if version else None
+    if mapping:
+        df_raw = CsvMapping.model_validate(mapping).apply(df_raw)
+        df_raw["accident_severity"] = df_raw.pop("__target__").map(REVERSE_LABEL_MAPPING)
     df_clean, quality = clean_and_validate_dataframe(df_raw, target_column=ds.target_column)
     df_clean["severity_label"] = df_clean["__target__"].map(REVERSE_LABEL_MAPPING)
 
@@ -203,8 +232,12 @@ def compute_dataset_eda(db: Session, dataset_id: str, feature: Optional[str] = N
 def compute_dataset_hotspots(db: Session, dataset_id: str) -> dict:
     """Aggregates real geographic or road-area severity hotspots without inventing coordinates."""
     ds = get_dataset_or_404(db, dataset_id)
-    raw_bytes = get_storage().get_bytes(ds.file_path)
-    df = pd.read_csv(io.BytesIO(raw_bytes))
+    df = load_dataset_dataframe(ds)
+    version = db.query(DatasetVersion).filter_by(dataset_id=ds.id).order_by(DatasetVersion.version.desc()).first()
+    mapping = version.preprocessing_config.get("mapping") if version else None
+    if mapping:
+        df = CsvMapping.model_validate(mapping).apply(df)
+        df["accident_severity"] = df.pop("__target__").map(REVERSE_LABEL_MAPPING)
     df_clean, _ = clean_and_validate_dataframe(df, target_column=ds.target_column)
     df_clean["severity_label"] = df_clean["__target__"].map(REVERSE_LABEL_MAPPING)
 
@@ -274,13 +307,13 @@ def compute_dataset_hotspots(db: Session, dataset_id: str) -> dict:
     return {
         "dataset_id": ds.id,
         "dataset_name": ds.name,
-        "is_synthetic": ds.is_synthetic,
+        "is_synthetic": dataset_source_kind(ds) == "synthetic",
         "has_coordinates": any(h["latitude"] is not None for h in city_hotspots),
         "location_hotspots": city_hotspots[:20],
         "high_risk_corridors": corridors[:20],
         "disclaimer": (
             "Synthetic dataset warning: geographic values are uniform/simulated."
-            if ds.is_synthetic
+            if dataset_source_kind(ds) == "synthetic"
             else "Aggregated strictly from observed dataset location/area columns; no coordinates are fabricated."
         ),
     }

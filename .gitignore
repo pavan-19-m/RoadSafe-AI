@@ -44,3 +44,11 @@ htmlcov/
 storage_objects/
 data/*.db
 data/*.db-journal
+
+# SQLite runtime sidecar files
+*.db-wal
+*.db-shm
+*.sqlite-wal
+*.sqlite-shm
+*.sqlite3-wal
+*.sqlite3-shm

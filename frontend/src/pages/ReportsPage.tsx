@@ -48,7 +48,7 @@ export function ReportsPage() {
     <div className="space-y-6">
       <PageHeader
         title="Research Reports"
-        subtitle="Generate and download verified Markdown and PDF evaluation reports from registered models."
+        subtitle="Generate, print and download Markdown, PDF and CSV evaluation reports."
       />
 
       {err && <ErrorAlert message={err} />}
@@ -104,12 +104,30 @@ export function ReportsPage() {
                     <Download className="h-3.5 w-3.5" /> .pdf
                   </a>
                 </div>
+                <a
+                  href={`/api/v1/reports/${r.id}/download?output_format=csv`}
+                  onClick={(e) => e.stopPropagation()}
+                  className="rounded border border-[#253A4D] px-2.5 py-1 text-xs text-[#F2F4F5]"
+                >
+                  CSV
+                </a>
               </div>
             ))}
           </div>
 
           <div className="rounded-xl border border-slate-800 bg-slate-900/70 p-4">
             <h2 className="mb-2 text-xs font-semibold uppercase tracking-wider text-slate-400">Report Preview</h2>
+            {selectedContent && <button className="mb-2 underline" onClick={() => {
+              const preview = window.open("", "_blank", "width=840,height=720");
+              if (!preview) { setErr("Allow the print preview popup and try again."); return; }
+              preview.opener = null;
+              preview.document.title = "RoadSafe AI Evaluation Report";
+              const text = preview.document.createElement("pre");
+              text.style.whiteSpace = "pre-wrap";
+              text.textContent = selectedContent;
+              preview.document.body.appendChild(text);
+              preview.print();
+            }}>Print Report</button>}
             <pre className="max-h-96 overflow-auto whitespace-pre-wrap rounded-lg bg-slate-950 p-3 text-xs text-slate-300">
               {selectedContent || "Select a report to preview its Markdown contents."}
             </pre>

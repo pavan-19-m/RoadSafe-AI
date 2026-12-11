@@ -1,7 +1,7 @@
 """Pydantic schemas for authentication, users, datasets, training, models, predictions, images, reports."""
 
 from datetime import datetime
-from typing import Any, Dict, List, Optional
+from typing import Literal, Any, Dict, List, Optional
 from pydantic import BaseModel, EmailStr, Field
 
 
@@ -82,17 +82,22 @@ class DatasetOut(BaseModel):
 
 class TrainingStartRequest(BaseModel):
     dataset_id: str
-    model_types: List[str] = Field(
-        default=["logistic_regression", "gradient_boosting", "standalone_kan", "haka"]
-    )
-    epochs: int = Field(default=12, ge=2, le=100)
-    batch_size: int = Field(default=128, ge=16, le=512)
+    external_dataset_id: str | None = None
+    tune_learning_rate: bool = False
+    additional_dataset_ids: List[str] = Field(default_factory=list)
+    features: List[str] = Field(default_factory=list, max_length=60)
+    imbalance: Literal["weighted", "unweighted", "focal", "balanced_sampling"] = "weighted"
+    model_types: List[Literal["haka", "standalone_kan", "gradient_boosting", "logistic_regression",
+                              "majority", "random_forest", "haka_no_autoencoder", "haka_no_attention",
+                              "haka_no_kan"]] = Field(default=["haka"], min_length=1, max_length=9)
+    epochs: int = Field(default=50, ge=2, le=100)
+    batch_size: int = Field(default=64, ge=16, le=512)
     learning_rate: float = Field(default=0.001, ge=1e-5, le=0.1)
     latent_dim: int = Field(default=16, ge=4, le=128)
     kan_hidden_dim: int = Field(default=16, ge=4, le=128)
     grid_size: int = Field(default=5, ge=3, le=16)
     reconstruction_weight: float = Field(default=0.15, ge=0.0, le=2.0)
-    early_stopping_patience: int = Field(default=4, ge=1, le=20)
+    early_stopping_patience: int = Field(default=10, ge=1, le=20)
     random_seed: int = Field(default=42, ge=0, le=999999)
 
 

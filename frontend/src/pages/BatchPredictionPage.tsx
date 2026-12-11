@@ -5,9 +5,11 @@ import { EmptyState, ErrorAlert, PageHeader, StatusBadge } from "../components/U
 
 interface BatchRow {
   row_index: number;
-  predicted_severity: string;
-  confidence: number;
-  probabilities: Record<string, number>;
+  predicted_severity?: string;
+  confidence?: number;
+  probabilities?: Record<string, number>;
+  status?: string;
+  reason?: string;
 }
 
 interface BatchResponse {
@@ -36,7 +38,7 @@ export function BatchPredictionPage() {
     try {
       const fd = new FormData();
       fd.append("file", file);
-      const res = await apiRequest<BatchResponse>(`/predictions/batch?model_type=${encodeURIComponent(modelType)}`, {
+      const res = await apiRequest<BatchResponse>(`/predictions/batch?model_type=${encodeURIComponent(modelType)}&include_shap=false`, {
         method: "POST",
         body: fd,
       });
@@ -55,11 +57,11 @@ export function BatchPredictionPage() {
     for (const r of result.predictions) {
       lines.push([
         r.row_index,
-        r.predicted_severity,
-        r.confidence,
-        r.probabilities["Minor"] ?? 0,
-        r.probabilities["Serious"] ?? 0,
-        r.probabilities["Fatal"] ?? 0,
+        r.predicted_severity ?? "Rejected",
+        r.confidence ?? "",
+        r.probabilities?.["Minor"] ?? "",
+        r.probabilities?.["Serious"] ?? "",
+        r.probabilities?.["Fatal"] ?? "",
       ].join(","));
     }
     const blob = new Blob([lines.join("\n")], { type: "text/csv;charset=utf-8;" });
@@ -75,7 +77,7 @@ export function BatchPredictionPage() {
     <div className="space-y-6">
       <PageHeader
         title="CSV Batch Severity Prediction"
-        subtitle="Upload a tabular CSV file for vectorized inference across up to 5,000 rows and export predictions."
+        subtitle="Upload a tabular CSV file for validated batch inference and export predictions."
       />
 
       {err && <ErrorAlert message={err} />}
@@ -154,11 +156,11 @@ export function BatchPredictionPage() {
               {result.predictions.slice(0, 100).map((r) => (
                 <tr key={r.row_index} className="border-b border-[#253A4D]/50">
                   <td className="py-2 font-mono text-[#A7B1BA]">{r.row_index}</td>
-                  <td className="py-2"><StatusBadge status={r.predicted_severity} /></td>
-                  <td className="py-2 font-mono">{(r.confidence * 100).toFixed(1)}%</td>
-                  <td className="py-2 font-mono text-[#A7B1BA]">{((r.probabilities["Minor"] ?? 0) * 100).toFixed(1)}%</td>
-                  <td className="py-2 font-mono text-[#A7B1BA]">{((r.probabilities["Serious"] ?? 0) * 100).toFixed(1)}%</td>
-                  <td className="py-2 font-mono text-[#A7B1BA]">{((r.probabilities["Fatal"] ?? 0) * 100).toFixed(1)}%</td>
+                  <td className="py-2" title={r.reason}><StatusBadge status={r.predicted_severity ?? "Rejected"} /></td>
+                  <td className="py-2 font-mono">{r.confidence == null ? "N/A" : `${(r.confidence * 100).toFixed(1)}%`}</td>
+                  <td className="py-2 font-mono text-[#A7B1BA]">{r.probabilities ? `${((r.probabilities["Minor"] ?? 0) * 100).toFixed(1)}%` : "N/A"}</td>
+                  <td className="py-2 font-mono text-[#A7B1BA]">{r.probabilities ? `${((r.probabilities["Serious"] ?? 0) * 100).toFixed(1)}%` : "N/A"}</td>
+                  <td className="py-2 font-mono text-[#A7B1BA]">{r.probabilities ? `${((r.probabilities["Fatal"] ?? 0) * 100).toFixed(1)}%` : "N/A"}</td>
                 </tr>
               ))}
             </tbody>

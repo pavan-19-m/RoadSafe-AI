@@ -3,9 +3,9 @@
 from typing import Any, Dict, List, Optional
 
 DRIVER_KEYS = ("age_band_of_driver", "sex_of_driver", "educational_level", "driving_experience", "vehicle_driver_relation")
-ROAD_KEYS = ("road_allignment", "road_surface_type", "road_surface_conditions", "types_of_junction", "lanes_or_medians", "area_accident_occured", "road_type")
+ROAD_KEYS = ("road_allignment", "road_surface_type", "road_surface_conditions", "types_of_junction", "lanes_or_medians", "lanes", "traffic_signal", "area_accident_occured", "road_type")
 ENV_KEYS = ("weather_conditions", "weather", "light_conditions", "lighting", "hour", "hour_sin", "hour_cos", "is_night", "day_of_week", "is_weekend", "visibility")
-VEHICLE_KEYS = ("type_of_vehicle", "owner_of_vehicle", "service_year_of_vehicle", "defect_of_vehicle", "number_of_vehicles_involved", "multi_vehicle", "vehicle_movement")
+VEHICLE_KEYS = ("type_of_vehicle", "owner_of_vehicle", "service_year_of_vehicle", "defect_of_vehicle", "number_of_vehicles_involved", "vehicles_involved", "vehicle_count", "multi_vehicle", "vehicle_movement")
 
 
 def _clean_feature_name(raw_name: str) -> str:
@@ -36,11 +36,15 @@ def _match_category(feat: str, keys: tuple) -> bool:
     return any(k in low for k in keys)
 
 
-def _format_factor_sentence(item: dict, pred_class: str) -> str:
+def _format_factor_sentence(item: dict, pred_class: str, raw=None) -> str:
     fname = _clean_feature_name(item["feature"])
     val = float(item.get("shap_value", item.get("mean_abs_shap", 0.0)))
     if "shap_value" in item:
+        if raw is not None:
+            fname += f" = {raw}"
         direction = "increases" if val >= 0 else "decreases"
+        if abs(val) < 1e-8:
+            return f"Feature '{fname}' had an attribution near zero for '{pred_class}'."
         return (
             f"Feature '{fname}' {direction} the model's predicted likelihood of '{pred_class}' "
             f"relative to the training baseline (SHAP contribution: {val:+.4f})."
@@ -68,12 +72,13 @@ def build_shap_reasoning_report(
     top_items = contributions[:8]
     norm_raw = {str(k).strip().lower(): v for k, v in (raw_features or {}).items()}
 
+
     main_factors = [
         {
             "feature": _clean_feature_name(it["feature"]),
             "technical_feature": it["feature"],
             "original_value": _extract_original_value(it["feature"], norm_raw),
-            "summary": _format_factor_sentence(it, target_lbl),
+            "summary": _format_factor_sentence(it, target_lbl, norm_raw.get(it["feature"])),
             "direction": it.get("direction", "global_importance"),
             "raw_value": it.get("shap_value", it.get("mean_abs_shap")),
         }
@@ -85,28 +90,30 @@ def build_shap_reasoning_report(
 
     def _collect_group(keys: tuple, empty_msg: str) -> List[str]:
         lines: List[str] = []
-        for it in contributions[:15]:
+        for it in contributions:
             if _match_category(it["feature"], keys):
-                lines.append(_format_factor_sentence(it, target_lbl))
+                lines.append(_format_factor_sentence(it, target_lbl, norm_raw.get(it["feature"])))
         if not lines and norm_raw:
             present = [f"{k.replace('_', ' ')}: {norm_raw[k]}" for k in keys if k in norm_raw and norm_raw[k] not in (None, "", "nan")]
             if present:
-                lines.append(f"Provided input attributes ({'; '.join(present[:4])}) had low/zero marginal SHAP shift on this prediction.")
-        return lines if lines else [empty_msg]
+                lines.append(f"Provided input attributes ({'; '.join(present[:4])}) were supplied. No individual attribution is available for these fields in the stored explanation.")
+        return lines if lines else ["No matching feature appears in the sampled summary." if is_global else empty_msg]
 
     driver_factors = _collect_group(DRIVER_KEYS, "Not available in the input data.")
     road_factors = _collect_group(ROAD_KEYS, "Not available in the input data.")
     env_factors = _collect_group(ENV_KEYS, "Not available in the input data.")
     vehicle_factors = _collect_group(VEHICLE_KEYS, "Not available in the input data.")
+    safety_inputs = {key: value for key, value in norm_raw.items() if "helmet" in key or "seatbelt" in key}
     safety_note = (
-        "Helmet and seatbelt usage: Not available in the input data (the Addis Ababa RTA schema does not record "
-        "helmet or seatbelt compliance, so RoadSafe AI never assumes safety-gear usage)."
+        "Recorded safety inputs: " + ", ".join(f"{key}: {value}" for key, value in safety_inputs.items())
+        if safety_inputs else "Helmet and seatbelt usage: Not available in the input data."
     )
 
     concise_rationale = (
         f"{model_name} ({explainer}) evaluated the input attributes against the training distribution baseline. "
         + (
-            f"It assigned '{target_lbl}' with highest probability ({probabilities.get(target_lbl, 0.0):.1%}) "
+            f"The explained class is '{target_lbl}' ({probabilities.get(target_lbl, 0.0):.1%}). "
+            f"The highest-probability class is {max(probabilities, key=probabilities.get)}. "
             if predicted_severity and probabilities
             else "Global attribution summarizes average feature sensitivity across sampled records. "
         )

@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { apiRequest } from "../lib/api";
 import { LoadingSkeleton, PageHeader, StatusBadge } from "../components/UiPrimitives";
@@ -9,6 +10,9 @@ interface TrainingJob {
   progress: number;
   created_at: string;
   completed_at?: string | null;
+  configuration: Record<string, unknown>;
+  error_message?: string;
+  logs: string[];
 }
 
 interface BatchExp {
@@ -22,9 +26,10 @@ interface BatchExp {
 }
 
 export function ExperimentsPage() {
+  const [notice, setNotice] = useState("");
   const { data: jobs, isLoading: jobsLoading } = useQuery({
     queryKey: ["exp-training-jobs"],
-    queryFn: () => apiRequest<TrainingJob[]>("/training"),
+    queryFn: () => apiRequest<TrainingJob[]>("/training"), refetchInterval: 3000,
   });
 
   const { data: batches, isLoading: batchLoading } = useQuery({
@@ -36,12 +41,13 @@ export function ExperimentsPage() {
     <div className="space-y-6">
       <PageHeader
         title="Experiment History"
-        subtitle="Persisted tabular training runs and 20+ image Grad-CAM batch experiments."
+        subtitle="Training runs, unseen CSV jobs and image Grad-CAM experiments."
       />
 
+      {notice && <p role="status">{notice}</p>}
       <div className="grid gap-6 lg:grid-cols-2">
         <div className="rs-card p-4">
-          <h2 className="mb-3 text-sm font-semibold text-[#F2F4F5]">Tabular Training Jobs</h2>
+          <h2 className="mb-3 text-sm font-semibold text-[#F2F4F5]">Training and CSV Jobs</h2>
           {jobsLoading ? (
             <LoadingSkeleton rows={3} />
           ) : (
@@ -50,7 +56,22 @@ export function ExperimentsPage() {
                 <div key={j.id} className="flex items-center justify-between rounded-lg border border-[#253A4D] bg-[#101820] p-3">
                   <div>
                     <div className="font-medium text-[#F2F4F5]">{j.model_type}</div>
-                    <div className="text-[11px] text-[#A7B1BA]">{new Date(j.created_at).toLocaleString()}</div>
+                    <div className="text-[11px] text-[#A7B1BA]">{new Date(j.created_at).toLocaleString()} · {Math.round(j.progress * 100)}%</div>
+                    {j.error_message && <p className="text-red-300">{j.error_message}</p>}
+                    {j.model_type === "batch_shap" && ["INTERRUPTED", "CANCELLED", "FAILED"].includes(j.status) &&
+                      <button className="underline" onClick={async () => {
+                        try {
+                          await apiRequest(`/predictions/batch-jobs/${j.id}/resume`, { method: "POST" });
+                          setNotice("Batch resume queued.");
+                        } catch (error) {
+                          setNotice(error instanceof Error ? error.message : "Resume failed");
+                        }
+                      }}>Resume SHAP batch</button>}
+                    <details className="mt-1">
+                      <summary>Configuration and logs</summary>
+                      <pre className="max-h-64 max-w-sm overflow-auto whitespace-pre-wrap">{JSON.stringify(j.configuration, null, 2)}</pre>
+                      <ul>{j.logs.map((log, index) => <li key={index}>{log}</li>)}</ul>
+                    </details>
                   </div>
                   <StatusBadge status={j.status} />
                 </div>

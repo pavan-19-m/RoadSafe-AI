@@ -241,7 +241,7 @@ def test_image_structured_report_and_20plus_batch_experiment(client: TestClient)
 def test_shap_human_readable_reasoning_report(client: TestClient):
     analyst_hdr = _login(client, "analyst@roadsafe.ai", "Analyst@12345")
     models_resp = client.get("/api/v1/models", headers=analyst_hdr)
-    if models_resp.status_code == 200 and not any(m["model_type"] == "logistic_regression" for m in models_resp.json()):
+    if models_resp.status_code == 200 and not any(m["model_type"] == "logistic_regression" and m["status"] == "ACTIVE" for m in models_resp.json()):
         up = client.post(
             "/api/v1/datasets",
             headers=analyst_hdr,
@@ -356,10 +356,64 @@ def test_pdf_report_hotspots_ablation_and_batch_predict(client: TestClient):
     abl = client.get("/api/v1/models/ablation", headers=analyst_hdr)
     assert abl.status_code == 200
 
-    batch = client.post(
-        "/api/v1/predictions/batch?model_type=logistic_regression",
+    # Insufficient feature coverage must remain rejected.
+    incompatible = client.post(
+        "/api/v1/predictions/batch?model_type=logistic_regression&include_shap=false",
         headers=analyst_hdr,
         files={"file": ("batch.csv", _make_sample_csv_bytes(15), "text/csv")},
     )
+    assert incompatible.status_code == 422, incompatible.text
+    assert "fewer than half" in incompatible.json()["detail"]
+
+    # Schema-compatible synthetic fixture for the saved model.
+    batch_df = pd.DataFrame([
+        {
+            "latitude": 12.97,
+            "longitude": 77.59,
+            "hour": i % 24,
+            "day_of_week": ["Monday", "Friday", "Sunday"][i % 3],
+            "lanes": 2,
+            "traffic_signal": i % 2,
+            "temperature": 25 + i % 5,
+            "vehicles_involved": 1 + i % 3,
+            "is_peak_hour": i % 2,
+            "city": "Bangalore",
+            "state": "Karnataka",
+            "road_type": ["urban", "highway", "rural"][i % 3],
+            "weather": ["clear", "rain", "fog"][i % 3],
+            "visibility": ["high", "medium", "low"][i % 3],
+            "traffic_density": ["low", "medium", "high"][i % 3],
+            "festival": "Missing",
+        }
+        for i in range(15)
+    ])
+
+    batch = client.post(
+        "/api/v1/predictions/batch?model_type=logistic_regression&include_shap=false",
+        headers=analyst_hdr,
+        files={"file": (
+            "batch.csv",
+            batch_df.to_csv(index=False).encode("utf-8"),
+            "text/csv",
+        )},
+    )
     assert batch.status_code == 200, batch.text
-    assert batch.json()["count"] == 15
+    output = batch.json()
+    assert output["count"] == 15
+    assert len(output["predictions"]) == 15
+    assert all(
+        row["status"] == "predicted"
+        for row in output["predictions"]
+    )
+    assert all(
+        row["explanation_status"] == "unavailable"
+        for row in output["predictions"]
+    )
+    assert all(
+        abs(sum(row["probabilities"].values()) - 1.0) < 1e-5
+        for row in output["predictions"]
+    )
+    assert len({
+        row["prediction_id"]
+        for row in output["predictions"]
+    }) == 15

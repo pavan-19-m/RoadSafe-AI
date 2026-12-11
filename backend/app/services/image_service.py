@@ -1,6 +1,8 @@
 """Multi-task Vision Service: AccidentSceneCNN (ResNet18), RoadHazardCNN (Plain/Pothole), COCO FasterRCNN, & Grad-CAM."""
 
+import hashlib
 import io
+from pathlib import Path
 import os
 import uuid
 from typing import List, Optional, Tuple
@@ -28,6 +30,7 @@ from ..ml.image_cnn import (
     train_road_hazard_cnn,
 )
 from ..ml.object_detector import detect_road_objects
+from ...models.image_cnn import RoadHazardCNN as LegacyRoadHazardCNN
 from ..security.upload_security import sanitize_filename, validate_image_upload
 from ..storage.factory import get_storage
 from .audit_service import log_audit_event
@@ -110,6 +113,31 @@ def train_and_register_accident_cnn(db: Session, user_id: Optional[str] = None, 
     return rec
 
 
+def register_bundled_road_model(db: Session):
+    """Register the verified local legacy artifact without fitting or rewriting it."""
+    if db.query(ModelRecord).filter_by(model_type="road_hazard_cnn").first():
+        return
+    path = Path(__file__).resolve().parents[3] / "saved_models" / "road_hazard_cnn.pt"
+    if not path.is_file():
+        return
+    raw = path.read_bytes()
+    checkpoint = torch.load(io.BytesIO(raw), map_location="cpu", weights_only=True)
+    if checkpoint["class_names"] != IMAGE_CLASSES:
+        raise ValueError("Bundled road checkpoint labels differ")
+    LegacyRoadHazardCNN().load_state_dict(checkpoint["model_state_dict"])
+    digest = hashlib.sha256(raw).hexdigest()
+    key = f"artifacts/models/road_legacy_{digest}.pt"
+    get_storage().put_bytes(key, raw)
+    db.add(ModelRecord(
+        name="Road Hazard CNN (Bundled Legacy)", model_type="road_hazard_cnn",
+        architecture="Legacy four-layer RoadHazardCNN", version=1, artifact_path=key,
+        configuration={"origin": "bundled legacy", "artifact_sha256": digest},
+        metrics={"legacy_validation_accuracy": checkpoint.get("final_val_acc")},
+        status="ACTIVE",
+    ))
+    db.commit()
+
+
 def load_active_cnn(db: Session) -> tuple[RoadHazardCNN, ModelRecord]:
     rec = (
         db.query(ModelRecord)
@@ -121,8 +149,12 @@ def load_active_cnn(db: Session) -> tuple[RoadHazardCNN, ModelRecord]:
         raise NotFoundError("No trained Road Hazard CNN model found in registry")
     raw = get_storage().get_bytes(rec.artifact_path)
     ckpt = torch.load(io.BytesIO(raw), map_location="cpu", weights_only=True)
-    model = RoadHazardCNN(num_classes=len(IMAGE_CLASSES))
-    model.load_state_dict(ckpt["state_dict"])
+    if "model_state_dict" in ckpt:
+        model = LegacyRoadHazardCNN(num_classes=len(IMAGE_CLASSES))
+        model.load_state_dict(ckpt["model_state_dict"])
+    else:
+        model = RoadHazardCNN(num_classes=len(IMAGE_CLASSES))
+        model.load_state_dict(ckpt["state_dict"])
     model.eval()
     return model, rec
 
@@ -204,7 +236,10 @@ def analyze_road_image_bytes(
     det_payload = {}
     ann_key = None
     if run_detector:
-        det = detect_road_objects(rgb)
+        try:
+            det = detect_road_objects(rgb)
+        except (OSError, RuntimeError):
+            det = {"status": "unavailable", "detections": []}
         det_payload = {k: v for k, v in det.items() if k != "annotated_png"}
         if task_type == "accident_scene":
             try:
@@ -223,9 +258,10 @@ def analyze_road_image_bytes(
                 }
             except Exception:
                 pass
-        uid_ann = uuid.uuid4().hex[:12]
-        ann_key = f"images/annotated/{uid_ann}_detected.png"
-        get_storage().put_bytes(ann_key, det["annotated_png"], content_type="image/png")
+        if "annotated_png" in det:
+            uid_ann = uuid.uuid4().hex[:12]
+            ann_key = f"images/annotated/{uid_ann}_detected.png"
+            get_storage().put_bytes(ann_key, det["annotated_png"], content_type="image/png")
 
     storage = get_storage()
     uid = uuid.uuid4().hex[:12]

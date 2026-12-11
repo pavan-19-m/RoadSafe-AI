@@ -230,11 +230,14 @@ def list_analyses(
     _: User = Depends(get_current_user),
 ):
     rows = db.query(ImageAnalysis).order_by(ImageAnalysis.created_at.desc()).limit(limit).all()
+    ids = {row.model_id for row in rows if row.model_id}
+    versions = {model.id: model.version for model in db.query(ModelRecord).filter(ModelRecord.id.in_(ids)).all()}
     return [
         {
             "id": r.id,
             "original_filename": r.original_filename,
             "task_type": r.task_type,
+            "model_version": versions.get(r.model_id),
             "predicted_class": r.predicted_class,
             "target_class_explained": r.target_class_explained,
             "confidence": r.confidence,

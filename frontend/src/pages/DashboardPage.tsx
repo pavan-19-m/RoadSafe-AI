@@ -89,11 +89,11 @@ export function DashboardPage() {
             <StatCard
               label="Active Trained Models"
               value={data.trained_models_count}
-              hint={data.best_verified_model ? `Best: ${data.best_verified_model.name}` : "No trained models yet"}
+              hint={data.best_verified_model ? `Primary: ${data.best_verified_model.name}` : "No trained models yet"}
               icon={<Layers className="h-4 w-4" />}
             />
             <StatCard
-              label="Best Verified Macro-F1"
+              label="Active HAKA Macro-F1"
               value={
                 data.best_verified_model?.macro_f1 != null
                   ? data.best_verified_model.macro_f1.toFixed(4)

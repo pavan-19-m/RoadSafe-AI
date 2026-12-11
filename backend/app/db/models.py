@@ -129,7 +129,7 @@ class TrainingJob(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow, nullable=False)
 
     creator = relationship("User", back_populates="training_jobs")
-    model_record = relationship("ModelRecord", back_populates="training_job", uselist=False)
+    model_records = relationship("ModelRecord", back_populates="training_job")
 
 
 class ModelRecord(Base):
@@ -155,7 +155,7 @@ class ModelRecord(Base):
     status: Mapped[str] = mapped_column(String(24), nullable=False, default="ACTIVE", index=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow, nullable=False)
 
-    training_job = relationship("TrainingJob", back_populates="model_record")
+    training_job = relationship("TrainingJob", back_populates="model_records")
 
 
 class Prediction(Base):

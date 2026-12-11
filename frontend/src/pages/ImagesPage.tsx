@@ -3,6 +3,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Camera, Download, FlaskConical, Info, Layers, Search } from "lucide-react";
 import { apiRequest, ApiError } from "../lib/api";
 import { useAuth } from "../lib/auth";
+import { DamageSeverity } from "../components/DamageSeverity";
 import { ErrorAlert, PageHeader, StatCard, StatusBadge } from "../components/UiPrimitives";
 
 interface ImageSample {
@@ -215,6 +216,7 @@ export function ImagesPage() {
           </div>
         }
       />
+      <DamageSeverity />
 
       {err && <ErrorAlert message={err} />}
 

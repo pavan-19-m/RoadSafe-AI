@@ -8,7 +8,7 @@ from PIL import Image
 from ..core.config import get_settings
 from ..core.exceptions import AppError
 
-ALLOWED_CSV_EXTENSIONS = {".csv"}
+ALLOWED_CSV_EXTENSIONS = {".csv", ".txt"}
 ALLOWED_IMAGE_EXTENSIONS = {".jpg", ".jpeg", ".png", ".webp"}
 SAFE_FILENAME_RE = re.compile(r"[^a-zA-Z0-9._-]")
 
@@ -31,7 +31,7 @@ def validate_csv_upload(filename: str, content: bytes) -> None:
         )
     ext = os.path.splitext(filename or "")[1].lower()
     if ext not in ALLOWED_CSV_EXTENSIONS:
-        raise AppError("Only .csv tabular files are permitted", status_code=415)
+        raise AppError("Use .csv or delimited .txt files", status_code=415)
     # Reject binary/executable signatures (MZ, ELF, ZIP, PDF, HTML scripts)
     head = content[:64].lstrip()
     if head.startswith((b"MZ", b"\x7fELF", b"PK\x03\x04", b"%PDF", b"<html", b"<!DOCTYPE", b"<script")):

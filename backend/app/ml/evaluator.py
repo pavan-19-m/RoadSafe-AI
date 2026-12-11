@@ -72,6 +72,8 @@ def evaluate_predictions(
         "macro_precision": round(macro_p, 4),
         "macro_recall": round(macro_r, 4),
         "macro_f1": round(macro_f1, 4),
+        "weighted_precision": round(float(precision_score(y_true, y_pred, labels=labels, average="weighted", zero_division=0)), 4),
+        "weighted_recall": round(float(recall_score(y_true, y_pred, labels=labels, average="weighted", zero_division=0)), 4),
         "weighted_f1": round(weighted_f1, 4),
         "per_class": per_class,
         "confusion_matrix": cm,

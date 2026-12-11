@@ -1,5 +1,6 @@
 """Report generation & download routes (/api/v1/reports)."""
 
+import csv
 import io
 import textwrap
 from fastapi import APIRouter, Depends, Query
@@ -123,14 +124,26 @@ def _render_markdown_to_pdf(title: str, markdown_text: str) -> bytes:
 def download_report(
     report_id: str,
     format: str = Query(default="md", pattern="^(md|pdf)$"),
+    output_format: str = Query(default="markdown", pattern="^(markdown|csv|pdf)$"),
     db: Session = Depends(get_db),
     _: User = Depends(get_current_user),
 ):
     r = db.query(Report).filter(Report.id == report_id).first()
     if not r:
         raise NotFoundError("Report not found")
+    if output_format == "csv":
+        output = io.StringIO()
+        writer = csv.writer(output)
+        writer.writerow(["model", "version", "training_job", "comparison_run", "accuracy", "macro_f1", "weighted_f1", "evaluation_rows"])
+        for model in r.summary_data.get("models", []):
+            metrics = model.get("metrics", {})
+            writer.writerow([model.get("name"), model.get("version"), model.get("training_job_id"),
+                             metrics.get("comparison_id"), metrics.get("accuracy"), metrics.get("macro_f1"),
+                             metrics.get("weighted_f1"), metrics.get("test_samples")])
+        return StreamingResponse(iter([output.getvalue()]), media_type="text/csv",
+                                 headers={"Content-Disposition": f'attachment; filename="roadsafe_report_{r.id[:8]}.csv"'})
     data = get_storage().get_bytes(r.file_path)
-    if format == "pdf":
+    if format == "pdf" or output_format == "pdf":
         pdf_bytes = _render_markdown_to_pdf(r.title, data.decode("utf-8", errors="replace"))
         return StreamingResponse(
             io.BytesIO(pdf_bytes),
