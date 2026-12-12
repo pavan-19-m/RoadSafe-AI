@@ -1,0 +1,501 @@
+city,state,latitude,longitude,date,time,hour,day_of_week,is_weekend,road_type,lanes,traffic_signal,weather,visibility,temperature,traffic_density,accident_severity,vehicles_involved,is_peak_hour,festival
+Bengaluru,Karnataka,12.866983,77.607889,2026-08-27,09:39:00,9,Thursday,False,Sub-arterial Road,6,No,Clear,9.1,31.4,Medium,Minor,1,True,None
+Bengaluru,Karnataka,12.854234,77.595918,2026-08-04,02:27:00,2,Tuesday,False,Sub-arterial Road,3,No,Clear,3.8,26.6,Medium,Fatal,2,False,None
+Bengaluru,Karnataka,12.966992,77.443778,2026-08-20,01:58:00,1,Thursday,False,Arterial Road,2,No,Clear,8.6,26.7,Medium,Minor,2,False,None
+Bengaluru,Karnataka,13.020656,77.495681,2026-08-12,09:34:00,9,Wednesday,False,Residential Road,4,No,Cloudy,3.0,32.3,Medium,Serious,1,True,None
+Bengaluru,Karnataka,13.095924,77.580100,2026-08-04,07:53:00,7,Tuesday,False,Intersection,3,No,Clear,7.8,23.1,Medium,Minor,2,False,None
+Bengaluru,Karnataka,12.948323,77.514372,2026-08-23,12:14:00,12,Sunday,True,Arterial Road,3,No,Cloudy,3.9,20.4,Medium,Minor,2,False,None
+Bengaluru,Karnataka,13.077070,77.493252,2026-08-26,12:03:00,12,Wednesday,False,Service Road,2,No,Rain,7.0,30.4,High,Serious,2,False,None
+Bengaluru,Karnataka,12.852460,77.729590,2026-08-11,18:00:00,18,Tuesday,False,Service Road,3,No,Clear,5.7,33.0,High,Fatal,1,True,None
+Bengaluru,Karnataka,12.972796,77.484809,2026-07-31,04:26:00,4,Friday,False,Arterial Road,2,Yes,Clear,1.2,33.1,Medium,Minor,1,False,None
+Bengaluru,Karnataka,12.959254,77.689492,2026-08-14,19:18:00,19,Friday,False,Sub-arterial Road,4,Yes,Cloudy,5.9,30.2,Medium,Minor,2,True,None
+Bengaluru,Karnataka,12.946658,77.616898,2026-08-16,05:03:00,5,Sunday,True,Intersection,3,No,Cloudy,1.7,27.0,Medium,Fatal,4,False,None
+Bengaluru,Karnataka,13.083401,77.706606,2026-08-06,03:26:00,3,Thursday,False,Arterial Road,2,Yes,Cloudy,7.2,21.3,Low,Minor,2,False,None
+Bengaluru,Karnataka,12.913327,77.731206,2026-07-31,05:52:00,5,Friday,False,Arterial Road,6,No,Clear,6.0,20.1,High,Minor,1,False,None
+Bengaluru,Karnataka,12.974950,77.526868,2026-08-02,05:25:00,5,Sunday,True,Sub-arterial Road,1,Yes,Clear,9.1,30.7,High,Serious,3,False,None
+Bengaluru,Karnataka,13.095407,77.607684,2026-08-30,17:40:00,17,Sunday,True,Service Road,2,No,Cloudy,7.0,27.3,Low,Serious,1,True,None
+Bengaluru,Karnataka,13.093026,77.542142,2026-08-11,11:27:00,11,Tuesday,False,Intersection,3,No,Cloudy,6.2,23.4,Medium,Serious,2,False,None
+Bengaluru,Karnataka,13.095165,77.447206,2026-09-02,04:26:00,4,Wednesday,False,Sub-arterial Road,1,No,Cloudy,7.8,30.0,Medium,Minor,3,False,None
+Bengaluru,Karnataka,12.864054,77.520152,2026-08-31,21:55:00,21,Monday,False,Arterial Road,3,No,Clear,8.6,27.6,Low,Minor,1,False,None
+Bengaluru,Karnataka,13.058446,77.527355,2026-08-01,04:45:00,4,Saturday,True,Residential Road,2,Yes,Clear,2.7,25.0,Medium,Minor,1,False,None
+Bengaluru,Karnataka,13.013228,77.503804,2026-08-31,19:48:00,19,Monday,False,Arterial Road,2,No,Clear,8.7,25.8,Medium,Serious,5,True,None
+Bengaluru,Karnataka,13.017533,77.732291,2026-08-07,16:14:00,16,Friday,False,Residential Road,2,No,Rain,2.9,34.0,High,Serious,1,False,None
+Bengaluru,Karnataka,12.874794,77.505926,2026-08-16,18:02:00,18,Sunday,True,Highway,6,Yes,Clear,3.3,33.8,Medium,Minor,3,True,None
+Bengaluru,Karnataka,13.120354,77.508004,2026-08-30,15:17:00,15,Sunday,True,Sub-arterial Road,3,Yes,Clear,7.6,26.2,High,Serious,3,False,None
+Bengaluru,Karnataka,12.968294,77.697423,2026-08-16,14:29:00,14,Sunday,True,Intersection,1,No,Clear,8.6,30.3,High,Minor,1,False,None
+Bengaluru,Karnataka,12.977905,77.660302,2026-08-14,11:09:00,11,Friday,False,Intersection,1,Yes,Clear,5.6,26.0,High,Minor,2,False,None
+Bengaluru,Karnataka,13.085490,77.726804,2026-08-10,10:09:00,10,Monday,False,Arterial Road,3,No,Clear,3.7,32.9,High,Minor,1,True,None
+Bengaluru,Karnataka,12.989714,77.700417,2026-08-31,16:08:00,16,Monday,False,Residential Road,3,Yes,Clear,2.6,29.5,Medium,Minor,2,False,None
+Bengaluru,Karnataka,13.001630,77.538068,2026-08-12,11:46:00,11,Wednesday,False,Sub-arterial Road,3,No,Cloudy,6.4,26.1,Medium,Minor,4,False,None
+Bengaluru,Karnataka,13.117444,77.598335,2026-08-01,14:57:00,14,Saturday,True,Intersection,1,No,Rain,3.2,33.8,Medium,Minor,3,False,None
+Bengaluru,Karnataka,13.121675,77.581613,2026-08-14,02:05:00,2,Friday,False,Residential Road,3,No,Cloudy,6.7,22.3,Medium,Serious,3,False,None
+Bengaluru,Karnataka,12.852398,77.722443,2026-08-20,02:41:00,2,Thursday,False,Sub-arterial Road,1,No,Clear,4.4,23.4,High,Minor,2,False,None
+Bengaluru,Karnataka,13.159288,77.674156,2026-08-07,22:25:00,22,Friday,False,Highway,3,Yes,Clear,1.9,31.3,Medium,Serious,1,False,None
+Bengaluru,Karnataka,13.023480,77.613935,2026-08-01,20:44:00,20,Saturday,True,Intersection,2,No,Rain,8.3,31.7,High,Minor,2,False,None
+Bengaluru,Karnataka,13.092125,77.507533,2026-08-19,06:09:00,6,Wednesday,False,Intersection,4,Yes,Clear,8.1,25.5,Medium,Minor,2,False,None
+Bengaluru,Karnataka,12.867881,77.732695,2026-07-30,01:14:00,1,Thursday,False,Intersection,2,Yes,Clear,4.9,33.5,Medium,Minor,2,False,None
+Bengaluru,Karnataka,12.849445,77.522596,2026-08-09,12:25:00,12,Sunday,True,Arterial Road,2,Yes,Cloudy,9.4,30.7,Medium,Minor,3,False,None
+Bengaluru,Karnataka,13.139598,77.633926,2026-08-24,18:37:00,18,Monday,False,Intersection,3,No,Clear,5.8,28.8,High,Serious,1,True,None
+Bengaluru,Karnataka,12.836151,77.517155,2026-08-10,18:39:00,18,Monday,False,Arterial Road,3,Yes,Rain,8.7,25.8,Medium,Serious,1,True,None
+Bengaluru,Karnataka,13.014724,77.689405,2026-08-27,05:24:00,5,Thursday,False,Sub-arterial Road,1,No,Clear,1.7,21.8,Medium,Fatal,4,False,None
+Bengaluru,Karnataka,13.010736,77.570032,2026-08-03,00:36:00,0,Monday,False,Residential Road,2,No,Clear,2.3,34.0,High,Minor,2,False,None
+Bengaluru,Karnataka,13.079141,77.434211,2026-09-02,11:12:00,11,Wednesday,False,Intersection,6,Yes,Clear,7.6,29.8,Low,Serious,4,False,None
+Bengaluru,Karnataka,13.039635,77.470262,2026-08-01,09:17:00,9,Saturday,True,Residential Road,2,No,Clear,3.0,32.9,Medium,Minor,2,True,None
+Bengaluru,Karnataka,13.158596,77.596453,2026-08-08,12:48:00,12,Saturday,True,Arterial Road,2,Yes,Cloudy,7.7,20.7,Medium,Minor,1,False,None
+Bengaluru,Karnataka,13.019933,77.555790,2026-08-10,21:01:00,21,Monday,False,Sub-arterial Road,4,No,Rain,5.9,25.9,Medium,Serious,2,False,None
+Bengaluru,Karnataka,12.858287,77.672500,2026-08-17,11:16:00,11,Monday,False,Residential Road,2,No,Rain,5.8,23.5,Low,Minor,2,False,None
+Bengaluru,Karnataka,12.886632,77.450888,2026-08-31,16:04:00,16,Monday,False,Arterial Road,4,Yes,Cloudy,5.8,28.0,Medium,Minor,2,False,None
+Bengaluru,Karnataka,13.021694,77.572943,2026-08-09,03:27:00,3,Sunday,True,Service Road,4,No,Clear,7.8,29.4,High,Minor,1,False,None
+Bengaluru,Karnataka,12.997252,77.664703,2026-08-02,13:01:00,13,Sunday,True,Arterial Road,4,No,Clear,1.4,22.4,Medium,Minor,3,False,None
+Bengaluru,Karnataka,13.009252,77.715116,2026-07-31,08:14:00,8,Friday,False,Intersection,4,Yes,Cloudy,8.8,27.8,Medium,Serious,2,True,None
+Bengaluru,Karnataka,13.074828,77.521914,2026-08-05,00:56:00,0,Wednesday,False,Arterial Road,2,Yes,Clear,2.0,24.7,High,Serious,2,False,None
+Bengaluru,Karnataka,12.981612,77.612062,2026-08-23,08:25:00,8,Sunday,True,Arterial Road,2,No,Clear,2.8,33.2,Medium,Serious,2,True,None
+Bengaluru,Karnataka,12.863555,77.666203,2026-07-30,23:36:00,23,Thursday,False,Highway,6,Yes,Clear,2.9,26.5,Medium,Serious,2,False,None
+Bengaluru,Karnataka,13.020967,77.472084,2026-08-05,07:45:00,7,Wednesday,False,Service Road,4,No,Rain,9.3,26.0,Medium,Serious,2,False,None
+Bengaluru,Karnataka,12.860775,77.691361,2026-08-17,12:18:00,12,Monday,False,Service Road,2,No,Light Rain,8.7,33.3,High,Serious,2,False,None
+Bengaluru,Karnataka,13.000960,77.604113,2026-09-02,05:16:00,5,Wednesday,False,Highway,4,No,Clear,7.5,21.4,High,Serious,2,False,None
+Bengaluru,Karnataka,12.903723,77.537513,2026-08-18,20:24:00,20,Tuesday,False,Residential Road,2,No,Cloudy,5.5,22.2,High,Serious,2,False,None
+Bengaluru,Karnataka,13.019776,77.712547,2026-08-18,12:00:00,12,Tuesday,False,Sub-arterial Road,6,No,Cloudy,2.4,30.4,Low,Minor,2,False,None
+Bengaluru,Karnataka,12.962713,77.749405,2026-08-16,05:50:00,5,Sunday,True,Arterial Road,4,No,Clear,1.7,26.7,Medium,Minor,1,False,None
+Bengaluru,Karnataka,13.026954,77.748348,2026-08-02,22:42:00,22,Sunday,True,Intersection,3,Yes,Clear,5.6,26.6,Medium,Serious,2,False,None
+Bengaluru,Karnataka,12.840100,77.504875,2026-08-16,22:08:00,22,Sunday,True,Highway,3,Yes,Light Rain,2.7,33.3,High,Minor,2,False,None
+Bengaluru,Karnataka,13.105682,77.527497,2026-08-24,07:57:00,7,Monday,False,Arterial Road,2,No,Clear,2.0,24.5,High,Minor,3,False,None
+Bengaluru,Karnataka,13.019104,77.677463,2026-08-21,03:41:00,3,Friday,False,Arterial Road,3,No,Clear,2.2,23.0,Medium,Minor,2,False,None
+Bengaluru,Karnataka,12.910915,77.451262,2026-08-21,08:59:00,8,Friday,False,Arterial Road,4,No,Clear,2.1,20.9,Low,Minor,1,True,None
+Bengaluru,Karnataka,12.911993,77.608573,2026-08-24,23:48:00,23,Monday,False,Arterial Road,3,No,Clear,3.3,27.9,Low,Minor,2,False,None
+Bengaluru,Karnataka,13.045382,77.710859,2026-08-11,21:31:00,21,Tuesday,False,Residential Road,3,No,Cloudy,2.5,26.2,Low,Fatal,5,False,None
+Bengaluru,Karnataka,13.162912,77.744737,2026-08-29,09:42:00,9,Saturday,True,Sub-arterial Road,2,Yes,Clear,8.8,24.3,High,Serious,1,True,None
+Bengaluru,Karnataka,12.958223,77.648402,2026-07-31,15:49:00,15,Friday,False,Residential Road,2,No,Clear,6.8,32.8,High,Serious,1,False,None
+Bengaluru,Karnataka,12.887575,77.549533,2026-07-31,18:27:00,18,Friday,False,Sub-arterial Road,3,No,Clear,7.0,29.7,Medium,Minor,1,True,None
+Bengaluru,Karnataka,12.883785,77.718250,2026-08-03,14:44:00,14,Monday,False,Service Road,4,Yes,Cloudy,8.4,22.2,High,Fatal,2,False,None
+Bengaluru,Karnataka,12.846569,77.518898,2026-08-19,20:17:00,20,Wednesday,False,Arterial Road,3,Yes,Cloudy,2.9,26.8,High,Minor,2,False,None
+Bengaluru,Karnataka,12.975581,77.695321,2026-08-15,17:06:00,17,Saturday,True,Highway,4,No,Clear,6.0,28.7,Medium,Minor,2,True,None
+Bengaluru,Karnataka,13.086255,77.623001,2026-08-11,01:24:00,1,Tuesday,False,Service Road,3,Yes,Cloudy,8.7,22.0,Medium,Serious,3,False,None
+Bengaluru,Karnataka,12.912421,77.432171,2026-08-10,01:25:00,1,Monday,False,Residential Road,6,No,Rain,6.4,23.3,High,Minor,2,False,None
+Bengaluru,Karnataka,12.934333,77.700115,2026-08-25,19:10:00,19,Tuesday,False,Arterial Road,6,Yes,Light Rain,6.3,23.4,High,Fatal,2,True,None
+Bengaluru,Karnataka,13.003597,77.679614,2026-08-28,07:46:00,7,Friday,False,Arterial Road,2,No,Cloudy,5.9,20.9,High,Fatal,3,False,None
+Bengaluru,Karnataka,13.032110,77.720723,2026-08-17,06:11:00,6,Monday,False,Residential Road,4,No,Cloudy,6.7,30.3,Medium,Serious,1,False,None
+Bengaluru,Karnataka,12.836788,77.739923,2026-08-18,19:21:00,19,Tuesday,False,Arterial Road,1,No,Clear,5.7,22.2,Low,Serious,5,True,None
+Bengaluru,Karnataka,12.863457,77.649631,2026-08-28,06:06:00,6,Friday,False,Highway,4,Yes,Clear,3.0,21.9,Medium,Minor,2,False,None
+Bengaluru,Karnataka,13.064172,77.642999,2026-08-05,20:06:00,20,Wednesday,False,Intersection,3,No,Rain,3.6,30.5,Medium,Minor,2,False,None
+Bengaluru,Karnataka,12.848852,77.446752,2026-08-22,14:21:00,14,Saturday,True,Service Road,2,Yes,Clear,3.5,27.8,High,Serious,2,False,None
+Bengaluru,Karnataka,12.833823,77.617838,2026-08-21,19:59:00,19,Friday,False,Highway,3,No,Light Rain,7.7,29.6,High,Serious,2,True,None
+Bengaluru,Karnataka,13.022542,77.729021,2026-08-09,10:09:00,10,Sunday,True,Intersection,3,No,Cloudy,2.1,23.7,High,Minor,1,True,None
+Bengaluru,Karnataka,12.840623,77.662227,2026-08-04,20:35:00,20,Tuesday,False,Service Road,3,No,Clear,8.9,21.9,High,Minor,1,False,None
+Bengaluru,Karnataka,13.089308,77.538276,2026-08-03,00:30:00,0,Monday,False,Arterial Road,3,No,Clear,1.2,21.2,Medium,Minor,3,False,None
+Bengaluru,Karnataka,13.141920,77.712764,2026-08-27,08:47:00,8,Thursday,False,Residential Road,1,Yes,Cloudy,6.5,26.8,Medium,Fatal,2,True,None
+Bengaluru,Karnataka,13.039920,77.491316,2026-08-20,19:36:00,19,Thursday,False,Sub-arterial Road,2,No,Clear,8.9,32.6,Medium,Fatal,5,True,None
+Bengaluru,Karnataka,13.149242,77.636875,2026-09-02,17:47:00,17,Wednesday,False,Residential Road,3,No,Cloudy,7.8,23.9,Medium,Minor,1,True,None
+Bengaluru,Karnataka,12.997164,77.679157,2026-08-10,20:36:00,20,Monday,False,Intersection,3,No,Clear,8.1,26.2,Low,Minor,3,False,None
+Bengaluru,Karnataka,13.065005,77.547123,2026-08-17,15:34:00,15,Monday,False,Arterial Road,3,Yes,Clear,7.0,24.7,High,Serious,2,False,None
+Bengaluru,Karnataka,13.166156,77.563413,2026-08-04,22:36:00,22,Tuesday,False,Arterial Road,4,Yes,Clear,3.9,23.3,High,Minor,1,False,None
+Bengaluru,Karnataka,12.864675,77.742715,2026-08-14,19:29:00,19,Friday,False,Intersection,3,No,Clear,4.3,25.7,High,Minor,1,True,None
+Bengaluru,Karnataka,13.147339,77.511117,2026-08-06,07:37:00,7,Thursday,False,Sub-arterial Road,4,No,Rain,6.3,24.5,Medium,Minor,1,False,None
+Bengaluru,Karnataka,12.887936,77.621445,2026-08-23,09:08:00,9,Sunday,True,Arterial Road,6,No,Clear,5.2,29.2,High,Serious,3,True,None
+Bengaluru,Karnataka,12.878497,77.545820,2026-08-15,22:14:00,22,Saturday,True,Arterial Road,4,Yes,Clear,7.8,27.6,High,Fatal,3,False,None
+Bengaluru,Karnataka,12.836774,77.726658,2026-07-30,10:18:00,10,Thursday,False,Highway,4,No,Rain,3.3,33.9,Medium,Minor,2,True,None
+Bengaluru,Karnataka,13.012932,77.668929,2026-08-29,18:43:00,18,Saturday,True,Arterial Road,3,No,Clear,9.4,31.0,High,Minor,1,True,None
+Bengaluru,Karnataka,12.983060,77.738608,2026-08-29,02:44:00,2,Saturday,True,Sub-arterial Road,3,Yes,Clear,6.0,33.6,Medium,Minor,2,False,None
+Bengaluru,Karnataka,12.871079,77.694538,2026-08-20,08:09:00,8,Thursday,False,Arterial Road,3,Yes,Clear,7.5,25.1,Medium,Fatal,2,True,None
+Bengaluru,Karnataka,12.908555,77.562757,2026-08-08,03:05:00,3,Saturday,True,Service Road,1,No,Fog,9.2,30.0,High,Minor,2,False,None
+Bengaluru,Karnataka,13.162638,77.719233,2026-08-24,16:06:00,16,Monday,False,Sub-arterial Road,3,Yes,Clear,5.5,20.4,Medium,Serious,4,False,None
+Bengaluru,Karnataka,12.924571,77.715140,2026-08-21,08:57:00,8,Friday,False,Arterial Road,3,No,Clear,7.6,30.0,Medium,Minor,1,True,None
+Bengaluru,Karnataka,13.107502,77.595637,2026-08-13,22:36:00,22,Thursday,False,Residential Road,2,No,Clear,3.5,23.9,Medium,Serious,3,False,None
+Bengaluru,Karnataka,12.932171,77.490951,2026-08-30,18:15:00,18,Sunday,True,Residential Road,3,No,Clear,3.9,23.3,Low,Serious,3,True,None
+Bengaluru,Karnataka,13.049857,77.665991,2026-09-02,14:04:00,14,Wednesday,False,Arterial Road,2,Yes,Rain,4.4,32.0,High,Minor,2,False,None
+Bengaluru,Karnataka,13.134573,77.458481,2026-08-24,01:19:00,1,Monday,False,Residential Road,3,No,Cloudy,6.5,20.4,Medium,Minor,2,False,None
+Bengaluru,Karnataka,12.849186,77.642470,2026-08-27,20:59:00,20,Thursday,False,Highway,3,No,Clear,4.9,21.2,High,Serious,3,False,None
+Bengaluru,Karnataka,13.109327,77.691635,2026-08-19,00:58:00,0,Wednesday,False,Sub-arterial Road,3,No,Clear,3.1,24.3,High,Serious,2,False,None
+Bengaluru,Karnataka,13.017194,77.698336,2026-08-30,06:53:00,6,Sunday,True,Service Road,4,Yes,Light Rain,6.2,25.9,Medium,Serious,2,False,None
+Bengaluru,Karnataka,13.141693,77.553170,2026-09-01,01:06:00,1,Tuesday,False,Highway,3,No,Clear,8.2,25.2,Medium,Fatal,2,False,None
+Bengaluru,Karnataka,12.964031,77.607971,2026-08-16,17:16:00,17,Sunday,True,Highway,2,No,Light Rain,8.8,24.6,Low,Fatal,1,True,None
+Bengaluru,Karnataka,12.840664,77.673144,2026-08-20,01:35:00,1,Thursday,False,Residential Road,1,No,Clear,8.2,25.1,Medium,Minor,2,False,None
+Bengaluru,Karnataka,13.018132,77.566256,2026-08-16,20:32:00,20,Sunday,True,Sub-arterial Road,2,No,Cloudy,3.6,29.1,Medium,Minor,3,False,None
+Bengaluru,Karnataka,13.036628,77.507833,2026-08-14,04:09:00,4,Friday,False,Intersection,2,Yes,Clear,4.8,24.1,Medium,Minor,2,False,None
+Bengaluru,Karnataka,12.913081,77.517401,2026-08-08,07:29:00,7,Saturday,True,Highway,3,No,Clear,4.7,30.4,Medium,Serious,3,False,None
+Bengaluru,Karnataka,13.010466,77.599273,2026-08-30,08:02:00,8,Sunday,True,Residential Road,3,Yes,Rain,3.6,30.6,Medium,Minor,2,True,None
+Bengaluru,Karnataka,13.002927,77.602294,2026-08-24,01:14:00,1,Monday,False,Sub-arterial Road,3,No,Clear,8.4,24.6,Medium,Fatal,1,False,None
+Bengaluru,Karnataka,12.874248,77.729886,2026-09-02,13:46:00,13,Wednesday,False,Residential Road,2,No,Clear,3.8,25.5,Low,Minor,2,False,None
+Bengaluru,Karnataka,13.054306,77.728614,2026-08-12,06:13:00,6,Wednesday,False,Highway,2,No,Clear,3.0,23.7,Medium,Minor,1,False,None
+Bengaluru,Karnataka,12.851699,77.599465,2026-08-21,23:46:00,23,Friday,False,Intersection,4,No,Cloudy,2.8,27.6,Low,Fatal,3,False,None
+Bengaluru,Karnataka,13.147688,77.738656,2026-08-31,01:57:00,1,Monday,False,Intersection,2,Yes,Clear,7.0,32.1,Medium,Serious,2,False,None
+Bengaluru,Karnataka,13.027617,77.532756,2026-08-13,19:46:00,19,Thursday,False,Intersection,2,No,Clear,1.9,32.7,Medium,Serious,3,True,None
+Bengaluru,Karnataka,13.096704,77.503764,2026-08-12,23:22:00,23,Wednesday,False,Intersection,2,Yes,Cloudy,5.6,23.1,Medium,Fatal,4,False,None
+Bengaluru,Karnataka,13.011260,77.669702,2026-08-22,08:49:00,8,Saturday,True,Residential Road,2,No,Clear,5.4,23.4,High,Minor,1,True,None
+Bengaluru,Karnataka,12.989690,77.612000,2026-08-06,07:34:00,7,Thursday,False,Intersection,4,No,Clear,9.3,21.4,Medium,Minor,2,False,None
+Bengaluru,Karnataka,13.067885,77.653568,2026-08-06,01:45:00,1,Thursday,False,Intersection,4,No,Cloudy,6.8,24.1,Medium,Minor,2,False,None
+Bengaluru,Karnataka,13.061044,77.465312,2026-08-01,07:56:00,7,Saturday,True,Residential Road,6,No,Light Rain,5.7,23.3,Medium,Minor,4,False,None
+Bengaluru,Karnataka,13.024511,77.734539,2026-09-02,15:25:00,15,Wednesday,False,Arterial Road,3,Yes,Cloudy,2.6,21.2,High,Serious,2,False,None
+Bengaluru,Karnataka,12.937190,77.755247,2026-08-17,15:51:00,15,Monday,False,Sub-arterial Road,6,No,Clear,5.9,23.2,Medium,Serious,2,False,None
+Bengaluru,Karnataka,13.095905,77.695616,2026-08-22,08:15:00,8,Saturday,True,Arterial Road,4,Yes,Rain,6.9,24.4,Medium,Minor,2,True,None
+Bengaluru,Karnataka,12.987341,77.663699,2026-08-25,11:50:00,11,Tuesday,False,Residential Road,3,Yes,Clear,1.9,28.0,Medium,Serious,1,False,None
+Bengaluru,Karnataka,12.976279,77.456182,2026-08-21,08:37:00,8,Friday,False,Residential Road,4,No,Clear,2.7,22.6,Medium,Serious,4,True,None
+Bengaluru,Karnataka,12.903279,77.652164,2026-08-20,08:28:00,8,Thursday,False,Service Road,2,No,Clear,4.5,23.7,High,Minor,2,True,None
+Bengaluru,Karnataka,13.111294,77.455210,2026-08-30,00:31:00,0,Sunday,True,Sub-arterial Road,4,No,Cloudy,4.7,26.1,High,Minor,2,False,None
+Bengaluru,Karnataka,12.986384,77.583769,2026-07-31,05:07:00,5,Friday,False,Residential Road,2,Yes,Clear,8.9,25.7,Medium,Serious,1,False,None
+Bengaluru,Karnataka,12.931379,77.449713,2026-08-28,18:06:00,18,Friday,False,Arterial Road,3,No,Clear,1.5,22.8,High,Serious,2,True,None
+Bengaluru,Karnataka,13.067177,77.598946,2026-08-16,15:27:00,15,Sunday,True,Arterial Road,2,Yes,Cloudy,7.0,23.7,Medium,Serious,2,False,None
+Bengaluru,Karnataka,13.092891,77.570496,2026-08-11,13:28:00,13,Tuesday,False,Service Road,4,Yes,Clear,7.9,30.0,Medium,Minor,2,False,None
+Bengaluru,Karnataka,12.899298,77.506229,2026-08-13,21:37:00,21,Thursday,False,Arterial Road,4,No,Cloudy,2.6,33.5,Low,Serious,1,False,None
+Bengaluru,Karnataka,13.118028,77.471573,2026-09-01,18:46:00,18,Tuesday,False,Intersection,1,No,Rain,9.2,31.4,Medium,Serious,2,True,None
+Bengaluru,Karnataka,13.131363,77.528468,2026-08-20,19:10:00,19,Thursday,False,Intersection,2,No,Light Rain,5.4,28.3,Medium,Minor,2,True,None
+Bengaluru,Karnataka,12.984030,77.480579,2026-08-09,08:52:00,8,Sunday,True,Arterial Road,4,Yes,Clear,5.5,27.3,Medium,Minor,2,True,None
+Bengaluru,Karnataka,13.126519,77.602278,2026-08-02,01:23:00,1,Sunday,True,Service Road,4,No,Rain,2.0,22.4,High,Minor,1,False,None
+Bengaluru,Karnataka,13.058740,77.664526,2026-07-30,14:22:00,14,Thursday,False,Arterial Road,2,Yes,Clear,2.4,31.7,Medium,Fatal,4,False,None
+Bengaluru,Karnataka,13.102498,77.735771,2026-08-09,17:45:00,17,Sunday,True,Arterial Road,4,Yes,Clear,6.4,30.1,Low,Serious,2,True,None
+Bengaluru,Karnataka,12.875699,77.686254,2026-07-31,03:13:00,3,Friday,False,Sub-arterial Road,3,No,Clear,7.0,29.1,Medium,Serious,3,False,None
+Bengaluru,Karnataka,12.999929,77.480421,2026-08-21,01:37:00,1,Friday,False,Sub-arterial Road,3,No,Clear,1.3,21.6,Low,Serious,2,False,None
+Bengaluru,Karnataka,13.044538,77.646128,2026-08-25,05:49:00,5,Tuesday,False,Service Road,4,No,Rain,8.0,22.6,High,Fatal,2,False,None
+Bengaluru,Karnataka,12.989899,77.552165,2026-08-06,05:05:00,5,Thursday,False,Arterial Road,3,No,Light Rain,2.4,26.1,Medium,Serious,3,False,None
+Bengaluru,Karnataka,13.103738,77.442676,2026-08-01,08:56:00,8,Saturday,True,Highway,3,Yes,Cloudy,1.2,33.8,High,Serious,3,True,None
+Bengaluru,Karnataka,12.831464,77.465100,2026-07-30,03:04:00,3,Thursday,False,Sub-arterial Road,3,Yes,Rain,5.9,32.1,Medium,Serious,3,False,None
+Bengaluru,Karnataka,13.105443,77.479455,2026-08-14,19:01:00,19,Friday,False,Residential Road,3,Yes,Clear,9.2,30.6,Low,Fatal,2,True,None
+Bengaluru,Karnataka,13.107057,77.742457,2026-09-01,05:52:00,5,Tuesday,False,Highway,6,No,Clear,5.9,31.4,Medium,Fatal,3,False,None
+Bengaluru,Karnataka,13.047627,77.704138,2026-08-10,13:05:00,13,Monday,False,Sub-arterial Road,3,No,Clear,4.8,30.4,High,Serious,2,False,None
+Bengaluru,Karnataka,12.982193,77.660061,2026-08-15,01:57:00,1,Saturday,True,Arterial Road,2,Yes,Fog,3.8,29.6,Low,Serious,2,False,None
+Bengaluru,Karnataka,13.138200,77.629221,2026-08-06,17:44:00,17,Thursday,False,Arterial Road,2,Yes,Clear,1.3,23.1,Medium,Serious,2,True,None
+Bengaluru,Karnataka,13.137857,77.579992,2026-08-23,14:10:00,14,Sunday,True,Intersection,2,Yes,Cloudy,9.2,32.6,High,Serious,1,False,None
+Bengaluru,Karnataka,12.981868,77.758921,2026-08-06,21:21:00,21,Thursday,False,Residential Road,2,No,Rain,2.1,30.6,Medium,Minor,2,False,None
+Bengaluru,Karnataka,12.917592,77.583022,2026-08-27,14:06:00,14,Thursday,False,Sub-arterial Road,4,Yes,Clear,4.5,27.9,Low,Fatal,3,False,None
+Bengaluru,Karnataka,12.899603,77.603938,2026-08-19,18:25:00,18,Wednesday,False,Residential Road,2,No,Cloudy,1.8,20.9,Medium,Minor,2,True,None
+Bengaluru,Karnataka,13.078937,77.725644,2026-08-27,22:24:00,22,Thursday,False,Intersection,1,Yes,Clear,8.9,30.6,High,Serious,2,False,None
+Bengaluru,Karnataka,13.066471,77.505814,2026-08-30,16:04:00,16,Sunday,True,Arterial Road,6,No,Cloudy,9.2,32.3,Medium,Serious,2,False,None
+Bengaluru,Karnataka,13.140249,77.476517,2026-08-04,05:22:00,5,Tuesday,False,Arterial Road,3,Yes,Clear,3.2,21.0,Medium,Serious,2,False,None
+Bengaluru,Karnataka,12.937674,77.619622,2026-09-01,09:21:00,9,Tuesday,False,Residential Road,3,No,Light Rain,6.9,23.7,Medium,Serious,2,True,None
+Bengaluru,Karnataka,12.953689,77.531036,2026-08-16,10:56:00,10,Sunday,True,Residential Road,3,Yes,Clear,2.5,31.8,Medium,Minor,2,True,None
+Bengaluru,Karnataka,12.952696,77.726123,2026-08-10,19:31:00,19,Monday,False,Sub-arterial Road,2,No,Cloudy,4.0,26.1,Medium,Minor,2,True,None
+Bengaluru,Karnataka,13.153336,77.686633,2026-08-19,03:26:00,3,Wednesday,False,Intersection,4,No,Rain,9.2,32.1,Medium,Minor,2,False,None
+Bengaluru,Karnataka,13.012625,77.574871,2026-08-31,09:14:00,9,Monday,False,Sub-arterial Road,2,Yes,Clear,4.7,20.8,Low,Minor,1,True,None
+Bengaluru,Karnataka,12.891001,77.650232,2026-08-17,08:16:00,8,Monday,False,Service Road,4,No,Clear,5.1,33.4,High,Fatal,5,True,None
+Bengaluru,Karnataka,12.984545,77.587395,2026-09-02,18:45:00,18,Wednesday,False,Residential Road,6,No,Rain,8.4,25.2,Medium,Serious,2,True,None
+Bengaluru,Karnataka,13.053453,77.673006,2026-09-02,23:35:00,23,Wednesday,False,Intersection,2,No,Clear,9.2,29.9,High,Minor,5,False,None
+Bengaluru,Karnataka,13.054305,77.710139,2026-08-27,11:10:00,11,Thursday,False,Arterial Road,2,No,Rain,2.1,28.8,High,Minor,1,False,None
+Bengaluru,Karnataka,13.123142,77.681207,2026-08-17,22:55:00,22,Monday,False,Residential Road,2,No,Clear,1.3,20.3,High,Serious,2,False,None
+Bengaluru,Karnataka,13.025291,77.650063,2026-09-02,15:43:00,15,Wednesday,False,Arterial Road,1,No,Clear,8.7,31.2,Medium,Serious,4,False,None
+Bengaluru,Karnataka,12.866477,77.668114,2026-08-21,04:42:00,4,Friday,False,Highway,1,No,Cloudy,5.3,21.1,High,Serious,4,False,None
+Bengaluru,Karnataka,13.093208,77.689087,2026-07-30,18:13:00,18,Thursday,False,Sub-arterial Road,3,No,Clear,3.2,31.7,Medium,Minor,2,True,None
+Bengaluru,Karnataka,12.876876,77.696853,2026-08-14,18:53:00,18,Friday,False,Residential Road,1,No,Rain,5.8,32.2,High,Minor,2,True,None
+Bengaluru,Karnataka,13.094854,77.562621,2026-08-07,18:19:00,18,Friday,False,Highway,4,No,Clear,8.3,24.7,Low,Serious,2,True,None
+Bengaluru,Karnataka,12.956817,77.441512,2026-08-12,17:19:00,17,Wednesday,False,Arterial Road,2,Yes,Clear,8.0,28.2,Medium,Serious,3,True,None
+Bengaluru,Karnataka,13.080398,77.565410,2026-08-26,17:03:00,17,Wednesday,False,Residential Road,3,No,Cloudy,1.2,26.6,Medium,Serious,2,True,None
+Bengaluru,Karnataka,13.107677,77.437948,2026-08-02,20:48:00,20,Sunday,True,Service Road,2,No,Clear,4.4,27.7,Medium,Minor,2,False,None
+Bengaluru,Karnataka,12.839778,77.651315,2026-08-08,12:24:00,12,Saturday,True,Service Road,2,No,Clear,1.9,33.6,High,Serious,3,False,None
+Bengaluru,Karnataka,13.097014,77.556386,2026-08-01,09:04:00,9,Saturday,True,Sub-arterial Road,3,No,Clear,6.6,28.8,High,Serious,2,True,None
+Bengaluru,Karnataka,12.893583,77.464738,2026-08-01,22:28:00,22,Saturday,True,Service Road,3,No,Clear,1.8,28.2,Low,Serious,2,False,None
+Bengaluru,Karnataka,13.103316,77.716067,2026-08-10,23:13:00,23,Monday,False,Residential Road,4,No,Clear,4.9,25.1,Medium,Serious,3,False,None
+Bengaluru,Karnataka,13.099541,77.564346,2026-08-19,09:51:00,9,Wednesday,False,Sub-arterial Road,4,No,Clear,8.3,20.3,Low,Minor,3,True,None
+Bengaluru,Karnataka,12.962286,77.586690,2026-08-15,12:24:00,12,Saturday,True,Sub-arterial Road,4,No,Clear,8.6,25.9,Medium,Minor,2,False,None
+Bengaluru,Karnataka,13.078350,77.486713,2026-07-30,19:09:00,19,Thursday,False,Residential Road,2,No,Clear,4.0,24.1,Medium,Serious,2,True,None
+Bengaluru,Karnataka,13.115295,77.593560,2026-08-23,14:57:00,14,Sunday,True,Sub-arterial Road,1,No,Rain,7.5,22.3,High,Serious,2,False,None
+Bengaluru,Karnataka,12.990824,77.495515,2026-08-01,08:09:00,8,Saturday,True,Intersection,3,Yes,Cloudy,5.0,30.9,Medium,Minor,1,True,None
+Bengaluru,Karnataka,13.135542,77.734766,2026-08-10,02:22:00,2,Monday,False,Arterial Road,2,Yes,Clear,5.8,33.7,High,Minor,2,False,None
+Bengaluru,Karnataka,12.999598,77.537619,2026-07-31,06:21:00,6,Friday,False,Arterial Road,2,No,Rain,8.0,29.1,Medium,Serious,3,False,None
+Bengaluru,Karnataka,13.062293,77.538880,2026-08-30,22:11:00,22,Sunday,True,Sub-arterial Road,2,No,Rain,2.1,33.3,High,Serious,1,False,None
+Bengaluru,Karnataka,13.057691,77.503479,2026-08-12,05:47:00,5,Wednesday,False,Arterial Road,3,No,Clear,6.5,22.9,Medium,Minor,2,False,None
+Bengaluru,Karnataka,12.927330,77.549273,2026-08-18,21:21:00,21,Tuesday,False,Arterial Road,2,Yes,Cloudy,8.3,27.1,Medium,Minor,2,False,None
+Bengaluru,Karnataka,13.109846,77.717586,2026-08-20,19:20:00,19,Thursday,False,Intersection,3,No,Clear,5.7,28.1,Medium,Minor,2,True,None
+Bengaluru,Karnataka,13.153459,77.491186,2026-08-15,01:23:00,1,Saturday,True,Sub-arterial Road,1,Yes,Light Rain,5.0,31.7,Low,Minor,1,False,None
+Bengaluru,Karnataka,12.918791,77.562863,2026-08-22,10:50:00,10,Saturday,True,Intersection,1,Yes,Clear,3.6,33.2,High,Serious,2,True,None
+Bengaluru,Karnataka,12.859240,77.444240,2026-08-12,14:23:00,14,Wednesday,False,Highway,1,No,Clear,6.1,20.6,Medium,Minor,3,False,None
+Bengaluru,Karnataka,13.052752,77.602183,2026-08-05,01:54:00,1,Wednesday,False,Arterial Road,4,No,Clear,1.9,21.7,Medium,Minor,2,False,None
+Bengaluru,Karnataka,12.931968,77.550048,2026-08-03,11:29:00,11,Monday,False,Sub-arterial Road,2,Yes,Clear,1.3,32.1,Medium,Serious,3,False,None
+Bengaluru,Karnataka,12.915060,77.685894,2026-09-01,04:02:00,4,Tuesday,False,Intersection,4,No,Clear,4.8,30.6,High,Serious,2,False,None
+Bengaluru,Karnataka,12.916179,77.523457,2026-08-21,01:55:00,1,Friday,False,Highway,3,No,Cloudy,2.8,25.9,High,Minor,3,False,None
+Bengaluru,Karnataka,12.835776,77.639432,2026-08-23,00:03:00,0,Sunday,True,Arterial Road,3,Yes,Cloudy,7.1,24.5,High,Minor,3,False,None
+Bengaluru,Karnataka,12.902624,77.647600,2026-08-27,09:54:00,9,Thursday,False,Sub-arterial Road,3,No,Clear,8.0,27.3,High,Minor,3,True,None
+Bengaluru,Karnataka,13.106438,77.550090,2026-07-30,00:51:00,0,Thursday,False,Arterial Road,3,No,Clear,2.3,29.0,High,Serious,1,False,None
+Bengaluru,Karnataka,12.842771,77.673446,2026-08-18,22:01:00,22,Tuesday,False,Sub-arterial Road,3,No,Clear,1.7,25.2,High,Serious,1,False,None
+Bengaluru,Karnataka,12.894613,77.632301,2026-08-26,13:26:00,13,Wednesday,False,Sub-arterial Road,3,Yes,Clear,4.0,28.5,Low,Serious,2,False,None
+Bengaluru,Karnataka,13.142095,77.509636,2026-08-08,16:26:00,16,Saturday,True,Intersection,2,Yes,Cloudy,8.4,23.2,Medium,Minor,2,False,None
+Bengaluru,Karnataka,12.940762,77.689416,2026-08-09,20:38:00,20,Sunday,True,Sub-arterial Road,4,Yes,Clear,7.0,32.0,High,Minor,1,False,None
+Bengaluru,Karnataka,13.083438,77.596057,2026-08-27,17:31:00,17,Thursday,False,Intersection,2,No,Clear,1.8,22.4,High,Minor,2,True,None
+Bengaluru,Karnataka,13.097637,77.462050,2026-08-02,08:55:00,8,Sunday,True,Intersection,2,Yes,Rain,9.5,20.0,Low,Minor,3,True,None
+Bengaluru,Karnataka,13.130659,77.546558,2026-08-20,22:43:00,22,Thursday,False,Arterial Road,2,No,Cloudy,4.4,24.2,High,Minor,3,False,None
+Bengaluru,Karnataka,13.015725,77.552244,2026-08-29,12:40:00,12,Saturday,True,Highway,2,Yes,Clear,6.1,23.7,High,Minor,1,False,None
+Bengaluru,Karnataka,13.144397,77.664960,2026-09-02,18:08:00,18,Wednesday,False,Residential Road,2,Yes,Cloudy,7.7,33.6,Medium,Minor,1,True,None
+Bengaluru,Karnataka,12.929457,77.454734,2026-08-19,20:02:00,20,Wednesday,False,Residential Road,4,No,Cloudy,7.4,28.9,Medium,Minor,1,False,None
+Bengaluru,Karnataka,12.975540,77.461758,2026-08-20,05:07:00,5,Thursday,False,Sub-arterial Road,2,No,Rain,8.1,23.6,Medium,Minor,1,False,None
+Bengaluru,Karnataka,12.852654,77.578526,2026-07-30,01:02:00,1,Thursday,False,Residential Road,2,No,Rain,2.6,31.7,High,Serious,2,False,None
+Bengaluru,Karnataka,13.077422,77.698744,2026-08-30,06:50:00,6,Sunday,True,Sub-arterial Road,2,Yes,Rain,1.7,33.7,Medium,Fatal,2,False,None
+Bengaluru,Karnataka,12.864057,77.462988,2026-08-27,16:16:00,16,Thursday,False,Intersection,2,Yes,Clear,9.4,31.5,Low,Serious,5,False,None
+Bengaluru,Karnataka,12.964579,77.526358,2026-08-14,15:11:00,15,Friday,False,Residential Road,3,No,Clear,4.6,28.5,Medium,Serious,2,False,None
+Bengaluru,Karnataka,13.062535,77.738960,2026-08-27,21:25:00,21,Thursday,False,Arterial Road,3,No,Light Rain,4.5,27.2,Low,Minor,2,False,None
+Bengaluru,Karnataka,12.904437,77.622566,2026-08-03,17:34:00,17,Monday,False,Residential Road,3,No,Cloudy,3.4,29.9,Medium,Minor,2,True,None
+Bengaluru,Karnataka,13.150574,77.530299,2026-08-11,04:09:00,4,Tuesday,False,Arterial Road,3,No,Clear,9.1,25.6,Medium,Minor,2,False,None
+Bengaluru,Karnataka,12.927761,77.746789,2026-08-21,05:42:00,5,Friday,False,Service Road,4,No,Clear,6.8,33.5,High,Minor,1,False,None
+Bengaluru,Karnataka,12.855725,77.565345,2026-08-15,20:23:00,20,Saturday,True,Intersection,4,No,Rain,8.9,27.7,Medium,Minor,2,False,None
+Bengaluru,Karnataka,12.890239,77.666905,2026-08-03,18:07:00,18,Monday,False,Intersection,2,Yes,Rain,5.4,23.8,Low,Minor,2,True,None
+Bengaluru,Karnataka,12.897588,77.597582,2026-08-05,14:39:00,14,Wednesday,False,Residential Road,2,No,Cloudy,1.3,23.1,High,Minor,2,False,None
+Bengaluru,Karnataka,13.006279,77.727271,2026-08-31,15:18:00,15,Monday,False,Intersection,2,Yes,Cloudy,3.5,27.6,Medium,Minor,3,False,None
+Bengaluru,Karnataka,13.019179,77.534608,2026-07-30,14:58:00,14,Thursday,False,Intersection,3,Yes,Light Rain,7.5,23.1,Medium,Fatal,3,False,None
+Bengaluru,Karnataka,13.012382,77.480584,2026-08-12,10:08:00,10,Wednesday,False,Arterial Road,2,No,Light Rain,3.6,30.0,Low,Fatal,1,True,None
+Bengaluru,Karnataka,12.892001,77.725679,2026-08-28,11:05:00,11,Friday,False,Intersection,2,No,Rain,8.0,20.1,Medium,Serious,2,False,None
+Bengaluru,Karnataka,12.832657,77.699045,2026-08-22,16:31:00,16,Saturday,True,Residential Road,4,No,Light Rain,9.5,29.3,Medium,Minor,1,False,None
+Bengaluru,Karnataka,12.932919,77.500044,2026-08-01,04:11:00,4,Saturday,True,Highway,4,No,Rain,9.0,31.6,Medium,Minor,1,False,None
+Bengaluru,Karnataka,13.067758,77.552221,2026-08-01,02:20:00,2,Saturday,True,Highway,3,Yes,Rain,1.3,26.4,Medium,Minor,1,False,None
+Bengaluru,Karnataka,13.052922,77.708319,2026-08-24,09:02:00,9,Monday,False,Intersection,1,No,Light Rain,7.3,30.2,High,Minor,1,True,None
+Bengaluru,Karnataka,13.139429,77.727500,2026-08-29,21:28:00,21,Saturday,True,Highway,2,No,Clear,8.2,30.6,Medium,Serious,1,False,None
+Bengaluru,Karnataka,13.131702,77.531146,2026-08-10,19:55:00,19,Monday,False,Arterial Road,2,Yes,Cloudy,4.0,28.4,Medium,Minor,2,True,None
+Bengaluru,Karnataka,12.842070,77.712318,2026-08-26,20:38:00,20,Wednesday,False,Sub-arterial Road,3,Yes,Cloudy,4.1,33.8,High,Serious,3,False,None
+Bengaluru,Karnataka,13.131041,77.681697,2026-08-19,03:58:00,3,Wednesday,False,Sub-arterial Road,1,Yes,Fog,2.4,31.9,Medium,Fatal,3,False,None
+Bengaluru,Karnataka,12.886517,77.581523,2026-08-06,16:03:00,16,Thursday,False,Arterial Road,2,Yes,Clear,1.8,25.4,Medium,Serious,2,False,None
+Bengaluru,Karnataka,12.989881,77.474534,2026-07-31,21:33:00,21,Friday,False,Highway,1,No,Cloudy,2.4,27.4,Medium,Serious,2,False,None
+Bengaluru,Karnataka,13.133739,77.454908,2026-08-12,04:43:00,4,Wednesday,False,Residential Road,2,No,Clear,9.3,28.7,Medium,Serious,3,False,None
+Bengaluru,Karnataka,13.054837,77.703125,2026-08-15,12:11:00,12,Saturday,True,Residential Road,3,Yes,Cloudy,3.1,23.9,Medium,Minor,1,False,None
+Bengaluru,Karnataka,12.898394,77.451637,2026-08-15,11:09:00,11,Saturday,True,Intersection,2,Yes,Cloudy,2.6,24.1,Medium,Fatal,3,False,None
+Bengaluru,Karnataka,12.917019,77.602367,2026-08-20,07:53:00,7,Thursday,False,Sub-arterial Road,4,No,Cloudy,5.5,22.0,Low,Fatal,2,False,None
+Bengaluru,Karnataka,13.139632,77.443820,2026-08-06,03:23:00,3,Thursday,False,Arterial Road,3,No,Light Rain,8.7,31.4,Medium,Serious,4,False,None
+Bengaluru,Karnataka,12.846763,77.602754,2026-08-07,10:56:00,10,Friday,False,Arterial Road,2,No,Clear,5.5,27.7,High,Minor,2,True,None
+Bengaluru,Karnataka,12.912341,77.668894,2026-08-28,14:03:00,14,Friday,False,Arterial Road,3,No,Clear,3.5,26.5,Medium,Minor,2,False,None
+Bengaluru,Karnataka,13.102863,77.497802,2026-08-21,15:36:00,15,Friday,False,Intersection,2,Yes,Cloudy,4.6,33.7,High,Fatal,3,False,None
+Bengaluru,Karnataka,13.165157,77.746385,2026-08-01,10:14:00,10,Saturday,True,Service Road,6,No,Cloudy,9.4,23.6,Medium,Minor,1,True,None
+Bengaluru,Karnataka,13.149411,77.497840,2026-08-14,02:57:00,2,Friday,False,Intersection,3,Yes,Clear,6.6,27.6,Medium,Minor,5,False,None
+Bengaluru,Karnataka,13.116581,77.726543,2026-08-30,05:07:00,5,Sunday,True,Arterial Road,3,No,Clear,5.4,26.9,Low,Serious,4,False,None
+Bengaluru,Karnataka,13.132358,77.497861,2026-08-15,22:37:00,22,Saturday,True,Residential Road,3,Yes,Clear,4.4,23.4,Medium,Minor,1,False,None
+Bengaluru,Karnataka,13.114478,77.492223,2026-08-09,12:41:00,12,Sunday,True,Intersection,2,Yes,Cloudy,6.9,29.2,Medium,Minor,1,False,None
+Bengaluru,Karnataka,12.943310,77.691970,2026-08-30,07:12:00,7,Sunday,True,Arterial Road,4,Yes,Rain,2.4,33.8,High,Minor,4,False,None
+Bengaluru,Karnataka,13.058364,77.495725,2026-09-02,01:13:00,1,Wednesday,False,Intersection,4,Yes,Clear,1.7,27.9,Medium,Minor,2,False,None
+Bengaluru,Karnataka,12.915340,77.662208,2026-08-14,18:04:00,18,Friday,False,Sub-arterial Road,2,No,Clear,2.2,31.2,Medium,Serious,4,True,None
+Bengaluru,Karnataka,13.156212,77.505466,2026-08-08,02:02:00,2,Saturday,True,Sub-arterial Road,2,Yes,Cloudy,5.0,22.6,Medium,Minor,1,False,None
+Bengaluru,Karnataka,13.061108,77.743632,2026-08-14,02:49:00,2,Friday,False,Service Road,2,No,Clear,2.9,28.0,High,Serious,2,False,None
+Bengaluru,Karnataka,12.918627,77.725585,2026-08-26,15:30:00,15,Wednesday,False,Arterial Road,2,No,Clear,1.7,22.2,Medium,Minor,2,False,None
+Bengaluru,Karnataka,13.136934,77.516690,2026-08-20,15:43:00,15,Thursday,False,Intersection,4,Yes,Cloudy,3.2,33.6,Medium,Serious,3,False,None
+Bengaluru,Karnataka,13.134597,77.607341,2026-08-10,19:38:00,19,Monday,False,Intersection,4,No,Rain,8.3,31.7,Medium,Minor,4,True,None
+Bengaluru,Karnataka,13.102875,77.671854,2026-08-04,05:58:00,5,Tuesday,False,Sub-arterial Road,1,Yes,Cloudy,3.4,21.3,Low,Serious,3,False,None
+Bengaluru,Karnataka,13.011093,77.496120,2026-08-06,13:58:00,13,Thursday,False,Sub-arterial Road,3,Yes,Cloudy,6.2,30.1,Medium,Serious,2,False,None
+Bengaluru,Karnataka,12.890673,77.488966,2026-08-21,14:03:00,14,Friday,False,Residential Road,6,Yes,Clear,9.0,32.1,High,Minor,3,False,None
+Bengaluru,Karnataka,13.060629,77.667327,2026-08-05,21:18:00,21,Wednesday,False,Arterial Road,3,No,Cloudy,5.6,28.0,Medium,Minor,2,False,None
+Bengaluru,Karnataka,12.900850,77.436330,2026-08-16,04:16:00,4,Sunday,True,Intersection,4,Yes,Clear,6.9,30.3,Low,Minor,1,False,None
+Bengaluru,Karnataka,13.131957,77.486284,2026-08-29,11:17:00,11,Saturday,True,Intersection,2,Yes,Clear,7.6,33.1,High,Fatal,4,False,None
+Bengaluru,Karnataka,13.045047,77.472344,2026-08-02,19:42:00,19,Sunday,True,Residential Road,4,Yes,Clear,1.8,29.3,Medium,Serious,1,True,None
+Bengaluru,Karnataka,13.035091,77.590939,2026-08-20,17:44:00,17,Thursday,False,Arterial Road,4,Yes,Cloudy,6.4,22.0,High,Fatal,4,True,None
+Bengaluru,Karnataka,13.146506,77.670487,2026-08-24,10:56:00,10,Monday,False,Intersection,4,No,Clear,7.3,27.6,High,Serious,3,True,None
+Bengaluru,Karnataka,13.138790,77.487277,2026-08-05,14:54:00,14,Wednesday,False,Highway,6,No,Light Rain,7.2,20.4,Medium,Serious,2,False,None
+Bengaluru,Karnataka,13.149160,77.645156,2026-08-30,02:18:00,2,Sunday,True,Intersection,2,No,Clear,7.3,22.8,Medium,Minor,2,False,None
+Bengaluru,Karnataka,13.113628,77.625914,2026-08-05,23:07:00,23,Wednesday,False,Sub-arterial Road,3,No,Clear,7.5,20.1,Medium,Minor,1,False,None
+Bengaluru,Karnataka,12.891073,77.736062,2026-08-06,12:52:00,12,Thursday,False,Residential Road,1,No,Clear,5.6,33.1,High,Fatal,2,False,None
+Bengaluru,Karnataka,12.954375,77.443078,2026-08-01,18:11:00,18,Saturday,True,Arterial Road,4,No,Clear,5.8,32.7,High,Minor,2,True,None
+Bengaluru,Karnataka,13.057988,77.590952,2026-08-14,04:14:00,4,Friday,False,Arterial Road,4,No,Cloudy,7.6,29.6,Medium,Serious,3,False,None
+Bengaluru,Karnataka,12.979691,77.515317,2026-08-19,21:46:00,21,Wednesday,False,Arterial Road,4,Yes,Cloudy,7.5,29.2,High,Serious,3,False,None
+Bengaluru,Karnataka,13.127744,77.476378,2026-08-14,15:56:00,15,Friday,False,Service Road,1,No,Clear,4.2,28.8,Medium,Fatal,3,False,None
+Bengaluru,Karnataka,12.994781,77.528305,2026-08-25,05:31:00,5,Tuesday,False,Sub-arterial Road,2,No,Light Rain,7.6,29.9,Medium,Minor,1,False,None
+Bengaluru,Karnataka,13.089660,77.465777,2026-09-01,01:46:00,1,Tuesday,False,Residential Road,6,No,Clear,7.9,26.2,Medium,Serious,1,False,None
+Bengaluru,Karnataka,13.118907,77.742136,2026-08-11,16:34:00,16,Tuesday,False,Sub-arterial Road,4,Yes,Clear,9.1,26.2,High,Minor,1,False,None
+Bengaluru,Karnataka,12.944323,77.608173,2026-08-07,17:49:00,17,Friday,False,Intersection,2,No,Rain,4.7,33.9,Low,Fatal,1,True,None
+Bengaluru,Karnataka,12.990646,77.507317,2026-08-28,00:41:00,0,Friday,False,Arterial Road,2,No,Cloudy,7.9,26.6,Low,Minor,3,False,None
+Bengaluru,Karnataka,12.933403,77.697418,2026-09-02,05:34:00,5,Wednesday,False,Residential Road,4,No,Clear,5.4,31.7,Medium,Minor,1,False,None
+Bengaluru,Karnataka,12.949473,77.573937,2026-08-09,03:36:00,3,Sunday,True,Service Road,1,Yes,Clear,4.1,28.2,Low,Minor,1,False,None
+Bengaluru,Karnataka,12.982283,77.495201,2026-07-31,06:04:00,6,Friday,False,Service Road,2,No,Clear,8.0,30.3,Medium,Minor,2,False,None
+Bengaluru,Karnataka,13.048204,77.750519,2026-08-21,18:57:00,18,Friday,False,Arterial Road,4,No,Clear,8.5,24.0,Medium,Serious,2,True,None
+Bengaluru,Karnataka,12.896124,77.462021,2026-09-01,18:03:00,18,Tuesday,False,Residential Road,1,No,Clear,1.9,20.5,Low,Minor,2,True,None
+Bengaluru,Karnataka,13.088984,77.743154,2026-08-10,08:23:00,8,Monday,False,Arterial Road,6,No,Clear,7.6,22.6,Medium,Minor,1,True,None
+Bengaluru,Karnataka,13.088995,77.666492,2026-08-01,01:21:00,1,Saturday,True,Service Road,2,No,Rain,4.1,25.7,Medium,Serious,3,False,None
+Bengaluru,Karnataka,12.961813,77.649187,2026-08-03,00:24:00,0,Monday,False,Highway,2,Yes,Clear,9.4,27.8,Medium,Minor,3,False,None
+Bengaluru,Karnataka,12.972606,77.647119,2026-08-19,12:38:00,12,Wednesday,False,Sub-arterial Road,3,No,Clear,2.9,26.8,Medium,Minor,1,False,None
+Bengaluru,Karnataka,12.994901,77.627645,2026-08-15,14:38:00,14,Saturday,True,Residential Road,3,No,Clear,1.8,33.7,High,Serious,2,False,None
+Bengaluru,Karnataka,12.999231,77.699220,2026-08-18,04:17:00,4,Tuesday,False,Intersection,4,No,Rain,7.4,23.0,High,Minor,2,False,None
+Bengaluru,Karnataka,13.101726,77.546892,2026-08-15,05:00:00,5,Saturday,True,Arterial Road,3,No,Rain,8.7,20.5,Medium,Minor,2,False,None
+Bengaluru,Karnataka,12.911292,77.565355,2026-08-26,01:25:00,1,Wednesday,False,Residential Road,1,Yes,Cloudy,7.0,23.2,Medium,Fatal,4,False,None
+Bengaluru,Karnataka,13.144720,77.706256,2026-08-14,06:04:00,6,Friday,False,Intersection,2,No,Clear,3.3,21.3,High,Minor,2,False,None
+Bengaluru,Karnataka,12.925884,77.574292,2026-08-27,09:01:00,9,Thursday,False,Service Road,3,Yes,Clear,8.5,26.7,Medium,Serious,3,True,None
+Bengaluru,Karnataka,12.954346,77.583633,2026-08-11,19:14:00,19,Tuesday,False,Highway,6,Yes,Clear,4.5,33.3,Medium,Fatal,2,True,None
+Bengaluru,Karnataka,12.986773,77.604656,2026-08-11,07:39:00,7,Tuesday,False,Highway,2,Yes,Clear,7.0,24.3,Low,Serious,1,False,None
+Bengaluru,Karnataka,12.951419,77.658791,2026-08-08,22:17:00,22,Saturday,True,Sub-arterial Road,4,Yes,Light Rain,2.8,33.0,Medium,Minor,2,False,None
+Bengaluru,Karnataka,13.088998,77.534072,2026-08-11,10:29:00,10,Tuesday,False,Highway,2,Yes,Clear,4.8,30.2,Low,Minor,4,True,None
+Bengaluru,Karnataka,13.169722,77.490457,2026-08-11,11:56:00,11,Tuesday,False,Arterial Road,3,Yes,Rain,5.9,25.1,Medium,Minor,2,False,None
+Bengaluru,Karnataka,12.994942,77.501336,2026-08-13,12:01:00,12,Thursday,False,Intersection,2,No,Rain,7.2,21.7,Medium,Serious,4,False,None
+Bengaluru,Karnataka,12.895096,77.457783,2026-08-18,21:04:00,21,Tuesday,False,Arterial Road,1,No,Clear,4.6,27.4,Medium,Serious,2,False,None
+Bengaluru,Karnataka,12.894187,77.499213,2026-08-03,19:07:00,19,Monday,False,Service Road,3,No,Clear,8.4,22.5,Low,Minor,2,True,None
+Bengaluru,Karnataka,12.895586,77.670324,2026-08-14,09:59:00,9,Friday,False,Highway,2,Yes,Cloudy,4.4,24.3,Medium,Serious,1,True,None
+Bengaluru,Karnataka,13.100294,77.630561,2026-08-07,21:51:00,21,Friday,False,Highway,1,No,Clear,6.7,27.1,Medium,Fatal,4,False,None
+Bengaluru,Karnataka,12.949263,77.688866,2026-08-25,20:34:00,20,Tuesday,False,Service Road,3,Yes,Clear,8.5,22.9,High,Minor,2,False,None
+Bengaluru,Karnataka,12.997272,77.700953,2026-08-21,19:57:00,19,Friday,False,Sub-arterial Road,3,Yes,Clear,7.2,30.3,High,Minor,2,True,None
+Bengaluru,Karnataka,13.080913,77.491242,2026-08-30,16:52:00,16,Sunday,True,Residential Road,3,No,Rain,8.4,23.6,Medium,Minor,1,False,None
+Bengaluru,Karnataka,13.018547,77.732033,2026-08-31,13:32:00,13,Monday,False,Sub-arterial Road,6,No,Cloudy,8.4,26.3,Low,Minor,2,False,None
+Bengaluru,Karnataka,12.909200,77.453353,2026-08-20,18:46:00,18,Thursday,False,Service Road,1,Yes,Clear,5.3,22.4,Low,Serious,1,True,None
+Bengaluru,Karnataka,12.861917,77.577732,2026-08-05,04:57:00,4,Wednesday,False,Sub-arterial Road,1,No,Clear,7.4,27.8,High,Minor,2,False,None
+Bengaluru,Karnataka,13.045580,77.462998,2026-08-30,17:42:00,17,Sunday,True,Sub-arterial Road,3,No,Cloudy,1.9,31.5,High,Minor,3,True,None
+Bengaluru,Karnataka,12.862759,77.622982,2026-08-02,07:50:00,7,Sunday,True,Arterial Road,2,No,Rain,3.2,20.9,Medium,Minor,4,False,None
+Bengaluru,Karnataka,12.843437,77.584409,2026-08-08,08:32:00,8,Saturday,True,Highway,3,No,Clear,6.5,22.2,Medium,Serious,3,True,None
+Bengaluru,Karnataka,12.990323,77.668547,2026-08-28,19:48:00,19,Friday,False,Residential Road,4,No,Clear,8.2,26.0,Medium,Minor,3,True,None
+Bengaluru,Karnataka,12.833174,77.673163,2026-08-27,19:59:00,19,Thursday,False,Sub-arterial Road,3,Yes,Clear,6.0,23.2,Medium,Serious,3,True,None
+Bengaluru,Karnataka,12.834711,77.701338,2026-08-12,00:28:00,0,Wednesday,False,Service Road,3,No,Clear,5.3,24.4,Medium,Serious,3,False,None
+Bengaluru,Karnataka,13.073797,77.442452,2026-08-01,20:45:00,20,Saturday,True,Sub-arterial Road,2,No,Rain,2.4,23.7,Medium,Minor,2,False,None
+Bengaluru,Karnataka,12.964122,77.603331,2026-08-16,23:20:00,23,Sunday,True,Arterial Road,2,No,Clear,8.0,26.2,Medium,Fatal,2,False,None
+Bengaluru,Karnataka,12.918225,77.522988,2026-08-29,09:06:00,9,Saturday,True,Intersection,2,No,Rain,1.6,28.7,High,Minor,2,True,None
+Bengaluru,Karnataka,13.167171,77.716863,2026-08-22,05:39:00,5,Saturday,True,Residential Road,2,Yes,Clear,2.2,20.6,Medium,Minor,2,False,None
+Bengaluru,Karnataka,13.053911,77.435620,2026-08-02,12:29:00,12,Sunday,True,Residential Road,2,Yes,Clear,2.1,32.3,Medium,Minor,3,False,None
+Bengaluru,Karnataka,13.089540,77.478173,2026-08-12,20:10:00,20,Wednesday,False,Service Road,2,No,Light Rain,9.1,21.8,High,Minor,2,False,None
+Bengaluru,Karnataka,13.031858,77.665833,2026-08-04,07:54:00,7,Tuesday,False,Sub-arterial Road,6,No,Clear,4.3,27.7,Medium,Minor,2,False,None
+Bengaluru,Karnataka,13.110843,77.591051,2026-08-09,08:01:00,8,Sunday,True,Residential Road,1,No,Clear,6.7,30.0,Medium,Serious,4,True,None
+Bengaluru,Karnataka,12.960925,77.578793,2026-08-26,02:03:00,2,Wednesday,False,Residential Road,1,No,Rain,6.8,32.9,High,Fatal,2,False,None
+Bengaluru,Karnataka,12.942917,77.713706,2026-08-02,01:42:00,1,Sunday,True,Arterial Road,3,Yes,Rain,3.5,31.4,Medium,Serious,2,False,None
+Bengaluru,Karnataka,13.153008,77.731959,2026-08-02,14:12:00,14,Sunday,True,Intersection,2,No,Clear,8.6,28.0,Low,Minor,2,False,None
+Bengaluru,Karnataka,12.873040,77.600580,2026-08-17,21:15:00,21,Monday,False,Arterial Road,4,No,Cloudy,2.5,25.2,High,Serious,2,False,None
+Bengaluru,Karnataka,13.000612,77.507194,2026-08-26,23:43:00,23,Wednesday,False,Service Road,3,Yes,Clear,3.9,30.9,High,Fatal,4,False,None
+Bengaluru,Karnataka,13.073958,77.445970,2026-08-19,18:08:00,18,Wednesday,False,Highway,3,No,Clear,3.5,22.4,Medium,Serious,1,True,None
+Bengaluru,Karnataka,12.903544,77.592025,2026-08-11,00:11:00,0,Tuesday,False,Residential Road,3,Yes,Cloudy,8.2,32.0,High,Minor,2,False,None
+Bengaluru,Karnataka,13.162946,77.642702,2026-08-02,01:15:00,1,Sunday,True,Service Road,4,No,Rain,5.7,33.0,Medium,Serious,3,False,None
+Bengaluru,Karnataka,13.129331,77.621910,2026-08-15,12:35:00,12,Saturday,True,Intersection,4,No,Cloudy,4.6,25.2,Medium,Minor,2,False,None
+Bengaluru,Karnataka,13.151692,77.711320,2026-08-05,07:07:00,7,Wednesday,False,Highway,2,No,Cloudy,7.5,20.6,High,Minor,2,False,None
+Bengaluru,Karnataka,13.004702,77.523512,2026-08-21,02:06:00,2,Friday,False,Intersection,2,Yes,Clear,8.2,32.4,High,Fatal,3,False,None
+Bengaluru,Karnataka,13.105480,77.553144,2026-08-25,20:47:00,20,Tuesday,False,Residential Road,2,No,Rain,1.3,32.7,High,Minor,2,False,None
+Bengaluru,Karnataka,12.943940,77.456460,2026-08-23,19:00:00,19,Sunday,True,Arterial Road,4,No,Clear,2.3,33.1,High,Minor,3,True,None
+Bengaluru,Karnataka,13.022151,77.441997,2026-08-13,18:01:00,18,Thursday,False,Arterial Road,2,No,Clear,5.3,29.1,Medium,Minor,2,True,None
+Bengaluru,Karnataka,12.907223,77.443254,2026-08-29,16:53:00,16,Saturday,True,Intersection,4,Yes,Rain,8.9,24.2,Low,Fatal,5,False,None
+Bengaluru,Karnataka,12.918203,77.669234,2026-08-14,03:33:00,3,Friday,False,Arterial Road,2,No,Light Rain,5.7,28.1,Medium,Serious,2,False,None
+Bengaluru,Karnataka,12.986595,77.577921,2026-08-31,08:44:00,8,Monday,False,Intersection,1,No,Clear,4.7,22.5,Low,Fatal,3,True,None
+Bengaluru,Karnataka,13.038836,77.732891,2026-08-17,01:47:00,1,Monday,False,Sub-arterial Road,3,Yes,Clear,3.4,20.5,High,Serious,2,False,None
+Bengaluru,Karnataka,12.870251,77.584314,2026-08-13,23:30:00,23,Thursday,False,Highway,3,Yes,Clear,3.7,26.1,Medium,Serious,5,False,None
+Bengaluru,Karnataka,12.975607,77.608318,2026-08-19,20:16:00,20,Wednesday,False,Service Road,1,Yes,Cloudy,8.5,30.4,Medium,Minor,1,False,None
+Bengaluru,Karnataka,12.833961,77.519494,2026-08-01,21:46:00,21,Saturday,True,Intersection,2,No,Clear,5.5,26.0,Medium,Minor,4,False,None
+Bengaluru,Karnataka,13.060435,77.489962,2026-08-14,03:24:00,3,Friday,False,Service Road,2,Yes,Clear,5.6,26.7,High,Fatal,5,False,None
+Bengaluru,Karnataka,13.086929,77.636272,2026-09-02,16:05:00,16,Wednesday,False,Intersection,3,No,Cloudy,3.8,29.6,High,Serious,4,False,None
+Bengaluru,Karnataka,12.833462,77.741608,2026-08-29,01:10:00,1,Saturday,True,Residential Road,2,No,Clear,4.4,25.4,Low,Serious,2,False,None
+Bengaluru,Karnataka,12.998618,77.500626,2026-08-27,06:16:00,6,Thursday,False,Service Road,6,No,Clear,5.5,24.2,Medium,Fatal,3,False,None
+Bengaluru,Karnataka,13.059004,77.514310,2026-08-11,13:06:00,13,Tuesday,False,Sub-arterial Road,3,No,Clear,5.1,24.6,Medium,Serious,2,False,None
+Bengaluru,Karnataka,13.158970,77.683599,2026-08-28,23:42:00,23,Friday,False,Sub-arterial Road,2,No,Light Rain,6.2,27.4,Low,Serious,2,False,None
+Bengaluru,Karnataka,13.100884,77.636914,2026-08-15,16:39:00,16,Saturday,True,Sub-arterial Road,6,No,Cloudy,6.4,30.1,Low,Minor,3,False,None
+Bengaluru,Karnataka,12.885813,77.520334,2026-08-07,20:57:00,20,Friday,False,Service Road,1,No,Fog,3.0,22.1,High,Serious,3,False,None
+Bengaluru,Karnataka,13.094146,77.542229,2026-08-11,15:03:00,15,Tuesday,False,Arterial Road,4,Yes,Rain,7.1,33.4,Low,Serious,2,False,None
+Bengaluru,Karnataka,12.998080,77.577172,2026-08-09,02:49:00,2,Sunday,True,Sub-arterial Road,3,No,Cloudy,5.7,28.5,Low,Minor,4,False,None
+Bengaluru,Karnataka,13.035413,77.497320,2026-08-01,00:44:00,0,Saturday,True,Highway,2,Yes,Clear,4.6,26.4,Low,Serious,1,False,None
+Bengaluru,Karnataka,13.166512,77.626094,2026-08-11,13:10:00,13,Tuesday,False,Residential Road,3,Yes,Clear,6.2,32.3,Medium,Fatal,3,False,None
+Bengaluru,Karnataka,12.854328,77.481146,2026-08-20,11:59:00,11,Thursday,False,Service Road,2,Yes,Light Rain,2.0,27.8,Medium,Fatal,2,False,None
+Bengaluru,Karnataka,13.048535,77.633587,2026-08-15,06:46:00,6,Saturday,True,Highway,2,No,Clear,2.1,32.0,Medium,Minor,3,False,None
+Bengaluru,Karnataka,13.096368,77.682529,2026-08-11,06:06:00,6,Tuesday,False,Sub-arterial Road,4,No,Cloudy,4.2,20.0,High,Minor,2,False,None
+Bengaluru,Karnataka,12.875997,77.627948,2026-07-30,07:10:00,7,Thursday,False,Intersection,2,No,Rain,3.5,25.6,High,Minor,2,False,None
+Bengaluru,Karnataka,13.093320,77.488661,2026-09-01,03:49:00,3,Tuesday,False,Sub-arterial Road,6,No,Clear,2.4,33.9,Medium,Fatal,1,False,None
+Bengaluru,Karnataka,13.054373,77.454043,2026-08-12,11:59:00,11,Wednesday,False,Residential Road,1,Yes,Cloudy,3.0,31.9,Medium,Minor,2,False,None
+Bengaluru,Karnataka,12.880945,77.517028,2026-08-29,02:26:00,2,Saturday,True,Arterial Road,3,Yes,Rain,9.0,26.7,Medium,Minor,2,False,None
+Bengaluru,Karnataka,12.977420,77.693335,2026-08-07,07:47:00,7,Friday,False,Intersection,3,Yes,Cloudy,7.5,20.6,Medium,Fatal,3,False,None
+Bengaluru,Karnataka,12.923275,77.574604,2026-08-01,13:25:00,13,Saturday,True,Residential Road,4,Yes,Fog,6.5,30.3,Low,Serious,3,False,None
+Bengaluru,Karnataka,12.924782,77.516252,2026-09-01,00:03:00,0,Tuesday,False,Residential Road,4,No,Clear,2.5,25.8,High,Serious,2,False,None
+Bengaluru,Karnataka,12.992080,77.560776,2026-08-26,11:24:00,11,Wednesday,False,Service Road,4,Yes,Cloudy,4.2,24.1,High,Minor,2,False,None
+Bengaluru,Karnataka,13.085575,77.582766,2026-08-04,22:54:00,22,Tuesday,False,Residential Road,2,No,Cloudy,2.7,31.8,Medium,Minor,2,False,None
+Bengaluru,Karnataka,13.154628,77.700541,2026-09-02,23:12:00,23,Wednesday,False,Sub-arterial Road,1,Yes,Clear,6.5,25.9,Medium,Minor,2,False,None
+Bengaluru,Karnataka,13.092224,77.454056,2026-08-18,19:06:00,19,Tuesday,False,Residential Road,2,Yes,Light Rain,4.7,31.6,Low,Minor,2,True,None
+Bengaluru,Karnataka,13.131348,77.519999,2026-08-11,06:34:00,6,Tuesday,False,Sub-arterial Road,4,No,Clear,2.1,25.5,Medium,Minor,1,False,None
+Bengaluru,Karnataka,13.168241,77.442177,2026-08-08,20:46:00,20,Saturday,True,Residential Road,6,Yes,Rain,2.9,23.9,Medium,Serious,5,False,None
+Bengaluru,Karnataka,12.857838,77.562804,2026-08-22,06:40:00,6,Saturday,True,Residential Road,2,No,Clear,9.4,33.5,High,Minor,2,False,None
+Bengaluru,Karnataka,12.897366,77.497864,2026-08-15,12:39:00,12,Saturday,True,Residential Road,3,Yes,Rain,4.6,25.4,Low,Minor,2,False,None
+Bengaluru,Karnataka,12.868610,77.746269,2026-08-18,14:56:00,14,Tuesday,False,Service Road,1,No,Clear,9.3,24.6,Medium,Minor,1,False,None
+Bengaluru,Karnataka,13.055331,77.535648,2026-08-19,09:00:00,9,Wednesday,False,Highway,4,No,Cloudy,2.6,24.2,Medium,Fatal,5,True,None
+Bengaluru,Karnataka,13.050175,77.505281,2026-08-19,06:10:00,6,Wednesday,False,Highway,3,No,Clear,2.4,30.6,High,Fatal,3,False,None
+Bengaluru,Karnataka,13.165450,77.741701,2026-08-10,12:10:00,12,Monday,False,Residential Road,3,Yes,Clear,4.2,30.1,Medium,Serious,1,False,None
+Bengaluru,Karnataka,13.037307,77.610901,2026-08-26,16:31:00,16,Wednesday,False,Arterial Road,4,Yes,Clear,6.6,34.0,Low,Serious,1,False,None
+Bengaluru,Karnataka,13.030845,77.471495,2026-08-29,13:52:00,13,Saturday,True,Service Road,2,Yes,Clear,2.6,23.7,Medium,Serious,2,False,None
+Bengaluru,Karnataka,12.843886,77.607786,2026-08-01,03:26:00,3,Saturday,True,Sub-arterial Road,2,Yes,Cloudy,2.4,30.1,Medium,Serious,5,False,None
+Bengaluru,Karnataka,12.919603,77.734282,2026-08-20,01:15:00,1,Thursday,False,Residential Road,2,No,Clear,1.4,26.3,Medium,Serious,4,False,None
+Bengaluru,Karnataka,12.943871,77.679467,2026-08-18,00:55:00,0,Tuesday,False,Residential Road,2,Yes,Clear,2.7,28.6,Medium,Minor,3,False,None
+Bengaluru,Karnataka,12.985769,77.487858,2026-07-31,23:48:00,23,Friday,False,Residential Road,2,No,Clear,1.7,27.3,High,Minor,2,False,None
+Bengaluru,Karnataka,12.888712,77.677744,2026-08-30,01:07:00,1,Sunday,True,Arterial Road,3,Yes,Rain,1.8,20.0,Medium,Minor,2,False,None
+Bengaluru,Karnataka,13.128629,77.619780,2026-08-20,10:53:00,10,Thursday,False,Sub-arterial Road,2,No,Clear,7.9,30.2,High,Serious,3,True,None
+Bengaluru,Karnataka,12.973460,77.534141,2026-08-15,18:30:00,18,Saturday,True,Arterial Road,2,Yes,Rain,7.0,25.3,High,Fatal,4,True,None
+Bengaluru,Karnataka,12.947274,77.518458,2026-08-21,07:19:00,7,Friday,False,Arterial Road,3,No,Rain,6.6,27.6,Medium,Minor,2,False,None
+Bengaluru,Karnataka,13.103902,77.659224,2026-08-31,23:28:00,23,Monday,False,Residential Road,3,No,Clear,2.4,29.0,Medium,Fatal,2,False,None
+Bengaluru,Karnataka,12.952899,77.492997,2026-08-14,04:10:00,4,Friday,False,Service Road,2,Yes,Clear,1.3,27.5,Medium,Serious,2,False,None
+Bengaluru,Karnataka,12.835494,77.526649,2026-08-16,03:09:00,3,Sunday,True,Sub-arterial Road,1,No,Rain,7.9,28.2,High,Minor,2,False,None
+Bengaluru,Karnataka,13.024316,77.635244,2026-08-25,00:56:00,0,Tuesday,False,Intersection,2,No,Clear,5.6,30.8,High,Fatal,3,False,None
+Bengaluru,Karnataka,12.907742,77.522286,2026-08-28,07:49:00,7,Friday,False,Residential Road,2,No,Rain,4.7,25.4,Medium,Fatal,4,False,None
+Bengaluru,Karnataka,12.902445,77.572678,2026-08-29,03:02:00,3,Saturday,True,Highway,2,Yes,Clear,3.4,33.4,Low,Minor,2,False,None
+Bengaluru,Karnataka,13.091959,77.669052,2026-08-12,10:27:00,10,Wednesday,False,Arterial Road,3,No,Light Rain,3.9,30.1,Low,Serious,2,True,None
+Bengaluru,Karnataka,12.999443,77.660833,2026-08-24,18:10:00,18,Monday,False,Residential Road,3,No,Clear,5.5,30.5,High,Serious,4,True,None
+Bengaluru,Karnataka,12.925128,77.677949,2026-08-25,18:16:00,18,Tuesday,False,Residential Road,2,Yes,Clear,2.1,31.0,High,Minor,1,True,None
+Bengaluru,Karnataka,13.023694,77.629434,2026-08-13,08:02:00,8,Thursday,False,Intersection,4,Yes,Cloudy,8.9,29.8,Medium,Minor,1,True,None
+Bengaluru,Karnataka,13.001296,77.513820,2026-08-07,08:10:00,8,Friday,False,Service Road,3,No,Clear,5.6,20.7,High,Serious,4,True,None
+Bengaluru,Karnataka,13.122999,77.432038,2026-08-30,12:57:00,12,Sunday,True,Sub-arterial Road,3,No,Clear,2.7,28.1,Medium,Minor,2,False,None
+Bengaluru,Karnataka,12.933975,77.598444,2026-07-31,22:51:00,22,Friday,False,Residential Road,2,No,Clear,8.7,28.1,Medium,Serious,2,False,None
+Bengaluru,Karnataka,13.102532,77.747256,2026-08-22,23:46:00,23,Saturday,True,Sub-arterial Road,2,No,Clear,2.5,31.0,High,Minor,2,False,None
+Bengaluru,Karnataka,13.019544,77.701916,2026-08-30,09:52:00,9,Sunday,True,Highway,4,No,Clear,7.6,31.2,Medium,Serious,2,True,None
+Bengaluru,Karnataka,12.928784,77.604776,2026-08-25,05:03:00,5,Tuesday,False,Arterial Road,4,No,Light Rain,4.2,31.6,Medium,Fatal,2,False,None
+Bengaluru,Karnataka,12.895825,77.644785,2026-08-25,11:01:00,11,Tuesday,False,Arterial Road,3,Yes,Clear,8.3,22.6,Medium,Serious,4,False,None
+Bengaluru,Karnataka,12.943116,77.744584,2026-08-07,15:26:00,15,Friday,False,Residential Road,3,No,Clear,4.3,31.2,High,Fatal,3,False,None
+Bengaluru,Karnataka,13.136560,77.655791,2026-08-09,17:47:00,17,Sunday,True,Service Road,3,No,Rain,9.2,33.0,High,Minor,2,True,None
+Bengaluru,Karnataka,13.016216,77.606884,2026-08-10,14:55:00,14,Monday,False,Sub-arterial Road,2,No,Light Rain,3.2,28.8,Low,Minor,1,False,None
+Bengaluru,Karnataka,13.025500,77.753494,2026-08-03,04:25:00,4,Monday,False,Sub-arterial Road,4,No,Clear,8.5,23.8,Medium,Minor,2,False,None
+Bengaluru,Karnataka,12.833470,77.647151,2026-08-02,22:37:00,22,Sunday,True,Intersection,4,No,Clear,7.3,23.3,High,Minor,3,False,None
+Bengaluru,Karnataka,12.987565,77.673917,2026-08-11,02:56:00,2,Tuesday,False,Service Road,2,No,Clear,3.3,24.1,High,Serious,2,False,None
+Bengaluru,Karnataka,12.839232,77.590114,2026-08-30,00:27:00,0,Sunday,True,Arterial Road,4,Yes,Clear,2.4,22.2,Low,Fatal,2,False,None
+Bengaluru,Karnataka,13.157309,77.599527,2026-08-23,12:35:00,12,Sunday,True,Intersection,3,No,Clear,2.1,30.7,High,Serious,2,False,None
+Bengaluru,Karnataka,13.074293,77.581390,2026-09-01,19:59:00,19,Tuesday,False,Intersection,4,No,Clear,8.9,27.8,Low,Minor,2,True,None
+Bengaluru,Karnataka,12.975669,77.567729,2026-08-20,02:54:00,2,Thursday,False,Arterial Road,2,No,Clear,9.4,24.3,High,Fatal,2,False,None
+Bengaluru,Karnataka,13.136083,77.577280,2026-08-03,20:23:00,20,Monday,False,Residential Road,3,Yes,Clear,6.4,26.3,Medium,Serious,3,False,None
+Bengaluru,Karnataka,12.973354,77.484395,2026-08-16,10:26:00,10,Sunday,True,Arterial Road,3,Yes,Cloudy,3.0,24.1,Low,Minor,2,True,None
+Bengaluru,Karnataka,12.946021,77.455345,2026-08-09,02:03:00,2,Sunday,True,Sub-arterial Road,2,No,Light Rain,3.5,33.6,Medium,Minor,2,False,None
+Bengaluru,Karnataka,12.935268,77.512677,2026-08-30,17:49:00,17,Sunday,True,Arterial Road,4,Yes,Rain,1.5,32.6,High,Serious,3,True,None
+Bengaluru,Karnataka,13.002498,77.513019,2026-08-11,10:48:00,10,Tuesday,False,Arterial Road,4,No,Clear,9.4,27.4,High,Serious,3,True,None
+Bengaluru,Karnataka,12.938052,77.501397,2026-08-31,14:57:00,14,Monday,False,Sub-arterial Road,3,No,Clear,2.0,27.4,Low,Serious,2,False,None
+Bengaluru,Karnataka,12.842870,77.443651,2026-08-17,04:07:00,4,Monday,False,Service Road,3,No,Rain,5.1,25.8,Medium,Serious,3,False,None
+Bengaluru,Karnataka,13.142156,77.513988,2026-08-19,14:28:00,14,Wednesday,False,Residential Road,2,No,Cloudy,6.4,29.0,Low,Minor,1,False,None
+Bengaluru,Karnataka,12.959052,77.608921,2026-08-19,06:02:00,6,Wednesday,False,Sub-arterial Road,6,No,Clear,7.7,34.0,High,Minor,1,False,None
+Bengaluru,Karnataka,12.858945,77.433766,2026-08-30,18:51:00,18,Sunday,True,Sub-arterial Road,3,No,Cloudy,8.4,28.9,Medium,Minor,1,True,None
+Bengaluru,Karnataka,13.062614,77.444949,2026-09-01,16:37:00,16,Tuesday,False,Sub-arterial Road,4,Yes,Clear,1.5,24.4,Low,Serious,3,False,None
+Bengaluru,Karnataka,12.924156,77.466351,2026-07-31,22:29:00,22,Friday,False,Arterial Road,6,No,Clear,9.1,27.6,Medium,Minor,2,False,None
+Bengaluru,Karnataka,12.900103,77.483223,2026-08-17,06:00:00,6,Monday,False,Sub-arterial Road,4,Yes,Cloudy,3.7,31.4,Medium,Serious,2,False,None
+Bengaluru,Karnataka,12.962101,77.528005,2026-08-27,14:17:00,14,Thursday,False,Intersection,6,No,Cloudy,6.1,20.4,Medium,Minor,2,False,None
+Bengaluru,Karnataka,12.946767,77.698384,2026-08-20,21:15:00,21,Thursday,False,Service Road,3,Yes,Clear,1.6,28.7,Medium,Minor,1,False,None
+Bengaluru,Karnataka,13.014367,77.705216,2026-08-06,22:55:00,22,Thursday,False,Sub-arterial Road,3,No,Clear,2.8,25.5,Medium,Serious,2,False,None
+Bengaluru,Karnataka,12.935446,77.444162,2026-09-01,18:43:00,18,Tuesday,False,Service Road,3,Yes,Clear,5.4,23.6,High,Fatal,2,True,None
+Bengaluru,Karnataka,12.926284,77.597278,2026-08-26,22:27:00,22,Wednesday,False,Intersection,4,No,Clear,2.9,21.6,Medium,Fatal,2,False,None
+Bengaluru,Karnataka,12.869679,77.641747,2026-08-29,20:01:00,20,Saturday,True,Intersection,4,No,Cloudy,5.6,29.7,High,Fatal,4,False,None
+Bengaluru,Karnataka,12.923901,77.557548,2026-08-18,06:25:00,6,Tuesday,False,Sub-arterial Road,2,No,Clear,7.9,25.3,Low,Fatal,3,False,None
+Bengaluru,Karnataka,13.095690,77.609192,2026-08-15,20:17:00,20,Saturday,True,Sub-arterial Road,3,No,Clear,7.6,22.2,Medium,Fatal,3,False,None
+Bengaluru,Karnataka,13.089640,77.722080,2026-08-26,14:38:00,14,Wednesday,False,Intersection,4,No,Clear,9.3,20.6,Low,Serious,2,False,None
+Bengaluru,Karnataka,12.988830,77.491832,2026-08-27,01:35:00,1,Thursday,False,Service Road,3,No,Clear,5.7,30.4,High,Minor,1,False,None
+Bengaluru,Karnataka,12.981049,77.702887,2026-09-02,08:02:00,8,Wednesday,False,Highway,3,No,Clear,9.5,26.3,High,Minor,1,True,None
+Bengaluru,Karnataka,13.088465,77.570978,2026-08-06,22:58:00,22,Thursday,False,Intersection,4,Yes,Rain,8.6,21.9,Low,Fatal,2,False,None
+Bengaluru,Karnataka,12.912058,77.484247,2026-08-06,05:53:00,5,Thursday,False,Residential Road,2,No,Light Rain,8.0,21.4,High,Serious,3,False,None
+Bengaluru,Karnataka,13.052655,77.631102,2026-08-15,21:02:00,21,Saturday,True,Arterial Road,3,No,Clear,2.5,29.5,High,Serious,1,False,None
+Bengaluru,Karnataka,13.120165,77.637915,2026-08-28,22:58:00,22,Friday,False,Service Road,4,No,Rain,7.0,23.4,Medium,Fatal,1,False,None
+Bengaluru,Karnataka,12.954536,77.686245,2026-08-21,01:03:00,1,Friday,False,Residential Road,6,No,Light Rain,8.6,33.9,Medium,Minor,2,False,None
+Bengaluru,Karnataka,13.047562,77.745013,2026-08-04,02:55:00,2,Tuesday,False,Residential Road,2,No,Clear,9.2,24.7,High,Fatal,2,False,None
+Bengaluru,Karnataka,13.052327,77.549063,2026-08-02,13:04:00,13,Sunday,True,Service Road,3,Yes,Clear,1.5,22.9,High,Minor,3,False,None
+Bengaluru,Karnataka,13.012577,77.682965,2026-08-06,01:00:00,1,Thursday,False,Intersection,4,No,Clear,9.1,25.7,Low,Fatal,3,False,None
+Bengaluru,Karnataka,12.862489,77.721848,2026-08-03,05:09:00,5,Monday,False,Residential Road,3,Yes,Clear,7.3,25.9,Medium,Serious,1,False,None
+Bengaluru,Karnataka,12.973982,77.432627,2026-08-03,04:07:00,4,Monday,False,Residential Road,6,No,Clear,7.0,24.2,Medium,Minor,2,False,None
+Bengaluru,Karnataka,13.026143,77.714908,2026-08-17,21:29:00,21,Monday,False,Arterial Road,3,No,Cloudy,7.0,28.4,High,Serious,2,False,None
+Bengaluru,Karnataka,12.924098,77.439201,2026-08-06,10:18:00,10,Thursday,False,Residential Road,4,No,Cloudy,3.2,22.6,Medium,Minor,2,True,None
+Bengaluru,Karnataka,12.871568,77.625105,2026-08-05,08:52:00,8,Wednesday,False,Residential Road,2,No,Rain,8.3,26.3,Low,Minor,2,True,None
+Bengaluru,Karnataka,12.961562,77.475622,2026-09-02,12:49:00,12,Wednesday,False,Residential Road,2,No,Clear,5.8,33.3,Low,Minor,1,False,None
+Bengaluru,Karnataka,12.884749,77.599726,2026-08-30,17:52:00,17,Sunday,True,Arterial Road,6,Yes,Clear,4.0,24.0,Low,Minor,1,True,None
+Bengaluru,Karnataka,12.997988,77.600782,2026-08-29,11:35:00,11,Saturday,True,Arterial Road,3,Yes,Clear,2.4,31.8,Medium,Fatal,1,False,None
+Bengaluru,Karnataka,12.930605,77.639914,2026-08-13,11:09:00,11,Thursday,False,Arterial Road,4,No,Clear,8.1,28.4,Low,Minor,2,False,None
+Bengaluru,Karnataka,12.970933,77.625189,2026-08-18,11:42:00,11,Tuesday,False,Arterial Road,3,Yes,Clear,5.3,31.5,Medium,Minor,3,False,None
+Bengaluru,Karnataka,13.084169,77.639165,2026-07-30,11:16:00,11,Thursday,False,Residential Road,2,No,Clear,3.8,22.5,Low,Serious,3,False,None
+Bengaluru,Karnataka,12.908726,77.484210,2026-08-19,03:14:00,3,Wednesday,False,Service Road,2,No,Clear,3.4,24.9,High,Serious,3,False,None
+Bengaluru,Karnataka,13.048435,77.597667,2026-08-26,07:16:00,7,Wednesday,False,Arterial Road,1,No,Clear,2.4,33.4,Medium,Serious,4,False,None
+Bengaluru,Karnataka,13.144873,77.585257,2026-09-01,08:05:00,8,Tuesday,False,Sub-arterial Road,3,Yes,Light Rain,6.2,21.5,Low,Minor,2,True,None
+Bengaluru,Karnataka,13.105585,77.710577,2026-08-03,01:42:00,1,Monday,False,Arterial Road,2,No,Light Rain,7.6,24.9,Medium,Serious,3,False,None
+Bengaluru,Karnataka,13.034758,77.590929,2026-09-01,08:30:00,8,Tuesday,False,Intersection,1,No,Clear,2.3,28.8,Medium,Serious,2,True,None
+Bengaluru,Karnataka,13.062012,77.532212,2026-09-02,11:29:00,11,Wednesday,False,Highway,6,No,Light Rain,9.2,20.7,Medium,Minor,1,False,None
+Bengaluru,Karnataka,13.115097,77.599073,2026-08-24,13:59:00,13,Monday,False,Arterial Road,3,No,Light Rain,3.6,23.8,Medium,Minor,2,False,None
+Bengaluru,Karnataka,13.096512,77.532902,2026-08-08,11:41:00,11,Saturday,True,Residential Road,4,No,Cloudy,8.2,27.5,Medium,Minor,2,False,None
+Bengaluru,Karnataka,12.988869,77.454515,2026-08-26,16:17:00,16,Wednesday,False,Arterial Road,6,Yes,Rain,3.9,22.3,Low,Minor,2,False,None
+Bengaluru,Karnataka,13.058507,77.739499,2026-08-18,19:07:00,19,Tuesday,False,Intersection,1,No,Rain,3.5,27.3,Medium,Fatal,4,True,None
+Bengaluru,Karnataka,13.135014,77.451910,2026-08-25,04:38:00,4,Tuesday,False,Sub-arterial Road,3,Yes,Clear,2.3,29.5,High,Minor,1,False,None
+Bengaluru,Karnataka,13.121266,77.683252,2026-08-11,11:58:00,11,Tuesday,False,Sub-arterial Road,6,Yes,Clear,2.1,25.3,High,Serious,2,False,None
+Bengaluru,Karnataka,12.837562,77.743766,2026-08-15,12:59:00,12,Saturday,True,Sub-arterial Road,2,Yes,Clear,1.8,27.3,High,Minor,3,False,None
+Bengaluru,Karnataka,12.966305,77.542547,2026-08-16,06:17:00,6,Sunday,True,Highway,3,No,Cloudy,4.0,33.7,High,Minor,2,False,None
+Bengaluru,Karnataka,13.155162,77.612046,2026-08-05,22:42:00,22,Wednesday,False,Service Road,6,No,Rain,5.9,33.6,Medium,Minor,1,False,None
+Bengaluru,Karnataka,12.864092,77.755745,2026-08-18,02:40:00,2,Tuesday,False,Sub-arterial Road,2,No,Light Rain,5.8,27.2,Medium,Minor,2,False,None
+Bengaluru,Karnataka,13.070326,77.452890,2026-08-27,21:55:00,21,Thursday,False,Intersection,3,No,Light Rain,7.2,28.2,High,Serious,3,False,None
+Bengaluru,Karnataka,12.917943,77.610714,2026-08-19,00:12:00,0,Wednesday,False,Sub-arterial Road,2,No,Rain,5.4,20.6,Medium,Minor,2,False,None
+Bengaluru,Karnataka,12.860532,77.534481,2026-08-29,15:09:00,15,Saturday,True,Sub-arterial Road,6,Yes,Clear,6.5,24.2,High,Serious,3,False,None
+Bengaluru,Karnataka,12.846597,77.561644,2026-08-02,06:47:00,6,Sunday,True,Residential Road,2,Yes,Clear,7.9,29.9,Medium,Minor,2,False,None
+Bengaluru,Karnataka,12.975540,77.521236,2026-08-01,16:48:00,16,Saturday,True,Intersection,4,No,Cloudy,2.1,32.0,Medium,Fatal,1,False,None
+Bengaluru,Karnataka,13.096023,77.718147,2026-08-03,08:35:00,8,Monday,False,Arterial Road,1,No,Clear,3.0,27.9,Medium,Minor,2,True,None
+Bengaluru,Karnataka,12.942488,77.523128,2026-08-20,01:46:00,1,Thursday,False,Intersection,4,No,Cloudy,4.2,31.6,Medium,Minor,2,False,None
+Bengaluru,Karnataka,13.107959,77.702625,2026-08-19,04:46:00,4,Wednesday,False,Service Road,4,Yes,Clear,4.1,30.0,Medium,Minor,1,False,None
+Bengaluru,Karnataka,12.999411,77.700922,2026-08-25,16:22:00,16,Tuesday,False,Service Road,3,Yes,Rain,8.7,21.8,Medium,Fatal,2,False,None
+Bengaluru,Karnataka,12.871791,77.483558,2026-07-30,07:27:00,7,Thursday,False,Sub-arterial Road,4,No,Cloudy,3.9,30.7,High,Minor,2,False,None
+Bengaluru,Karnataka,13.127819,77.642830,2026-08-01,04:41:00,4,Saturday,True,Highway,2,Yes,Clear,4.4,33.3,Medium,Serious,3,False,None
+Bengaluru,Karnataka,13.075556,77.662360,2026-08-23,16:52:00,16,Sunday,True,Intersection,2,No,Light Rain,3.5,25.2,Low,Fatal,3,False,None
+Bengaluru,Karnataka,13.038960,77.578066,2026-08-09,04:24:00,4,Sunday,True,Sub-arterial Road,2,Yes,Clear,4.8,25.2,High,Minor,2,False,None
+Bengaluru,Karnataka,13.117977,77.709919,2026-09-02,00:06:00,0,Wednesday,False,Sub-arterial Road,3,Yes,Cloudy,5.7,30.8,Medium,Minor,2,False,None
+Bengaluru,Karnataka,12.879516,77.473639,2026-08-18,09:23:00,9,Tuesday,False,Sub-arterial Road,4,Yes,Clear,5.2,28.9,High,Serious,1,True,None
+Bengaluru,Karnataka,12.879411,77.647760,2026-08-12,18:07:00,18,Wednesday,False,Sub-arterial Road,2,Yes,Clear,3.6,30.9,High,Minor,2,True,None
+Bengaluru,Karnataka,12.910816,77.571808,2026-09-01,03:30:00,3,Tuesday,False,Residential Road,4,No,Clear,7.5,24.0,High,Minor,1,False,None
+Bengaluru,Karnataka,13.095793,77.678199,2026-08-23,11:37:00,11,Sunday,True,Residential Road,2,Yes,Clear,2.2,26.9,High,Minor,2,False,None
+Bengaluru,Karnataka,12.878521,77.582636,2026-08-30,03:02:00,3,Sunday,True,Residential Road,4,No,Clear,7.0,29.6,Medium,Minor,2,False,None
+Bengaluru,Karnataka,12.905170,77.521133,2026-08-11,14:12:00,14,Tuesday,False,Residential Road,4,Yes,Clear,1.5,28.5,Low,Fatal,4,False,None

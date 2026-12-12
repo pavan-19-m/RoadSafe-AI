@@ -53,7 +53,9 @@ async def lifespan(_: FastAPI):
     Base.metadata.create_all(bind=engine)
     bootstrap_default_users()
     from .services.image_service import register_bundled_road_model
+    from .services.bundled_runtime_service import restore_bundled_runtime
     with SessionLocal() as db:
+        restore_bundled_runtime(db)
         register_bundled_road_model(db)
         # The desktop launcher runs one API process. Local threads do not survive restarts.
         for job in db.query(TrainingJob).filter(TrainingJob.status.in_(["RUNNING", "QUEUED"]),
