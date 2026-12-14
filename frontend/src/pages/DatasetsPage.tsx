@@ -35,6 +35,17 @@ export function DatasetsPage() {
   const [err, setErr] = useState<string | null>(null);
   const [uploading, setUploading] = useState(false);
 
+  const { data: limits } = useQuery({
+    queryKey: ["dataset-limits"],
+    queryFn: () =>
+      apiRequest<{
+        max_upload_size_mb: number;
+        max_dataset_rows: number;
+        max_dataset_columns: number;
+        allowed_extensions: string[];
+      }>("/datasets/limits"),
+  });
+
   const { data: datasets, isLoading } = useQuery({
     queryKey: ["datasets"],
     queryFn: () => apiRequest<DatasetItem[]>("/datasets"),
@@ -56,6 +67,24 @@ export function DatasetsPage() {
     e.preventDefault();
     if (!file) return;
     setErr(null);
+    const maxMb = limits?.max_upload_size_mb ?? 50;
+    const maxBytes = maxMb * 1024 * 1024;
+    const allowedExts = limits?.allowed_extensions ?? [".csv", ".txt"];
+    for (const item of files) {
+      const ext = item.name.includes(".") ? "." + item.name.split(".").pop()!.toLowerCase() : "";
+      if (!allowedExts.includes(ext)) {
+        setErr(`Unsupported file type for "${item.name}". Use ${allowedExts.join(" or ")} files.`);
+        return;
+      }
+      if (item.size === 0) {
+        setErr(`Uploaded CSV file "${item.name}" is empty.`);
+        return;
+      }
+      if (item.size > maxBytes) {
+        setErr(`CSV file "${item.name}" exceeds the ${maxMb} MB file-size limit.`);
+        return;
+      }
+    }
     setUploading(true);
     try {
       const form = e.currentTarget as HTMLFormElement;
@@ -143,6 +172,9 @@ export function DatasetsPage() {
             <Upload className="h-3.5 w-3.5" />
             {uploading ? "Validating..." : "Upload CSV"}
           </button>
+          <p className="sm:col-span-4 text-[11px] text-slate-400">
+            Limits: up to {limits?.max_upload_size_mb ?? 50} MB per file, {(limits?.max_dataset_rows ?? 250000).toLocaleString()} rows, {(limits?.max_dataset_columns ?? 5000).toLocaleString()} columns.
+          </p>
         </form>
       )}
 

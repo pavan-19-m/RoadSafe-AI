@@ -21,7 +21,7 @@ from .dataset_service import load_dataset_dataframe
 from .shap_reasoning_service import build_shap_reasoning_report
 
 
-TABULAR_TYPES = ("haka", "standalone_kan", "gradient_boosting", "logistic_regression", "majority", "random_forest")
+TABULAR_TYPES = ("haka", "standalone_kan", "gradient_boosting", "logistic_regression", "majority")
 
 
 def load_registered_model_and_preprocessor(model_rec: ModelRecord):
@@ -33,7 +33,7 @@ def load_registered_model_and_preprocessor(model_rec: ModelRecord):
     if prep_bundle is not None:
         prep_bundle["preprocessing_sha256"] = hashlib.sha256(prep_bytes).hexdigest()
 
-    if model_rec.model_type in ("logistic_regression", "gradient_boosting", "majority", "random_forest"):
+    if model_rec.model_type in ("logistic_regression", "gradient_boosting", "majority"):
         model = joblib.load(io.BytesIO(art_bytes))
     elif model_rec.model_type in ("standalone_kan", "haka", "haka_no_autoencoder", "haka_no_attention", "haka_no_kan"):
         ckpt = torch.load(io.BytesIO(art_bytes), map_location="cpu", weights_only=True)

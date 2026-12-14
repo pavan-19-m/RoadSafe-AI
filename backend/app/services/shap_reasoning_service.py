@@ -78,7 +78,7 @@ def build_shap_reasoning_report(
             "feature": _clean_feature_name(it["feature"]),
             "technical_feature": it["feature"],
             "original_value": _extract_original_value(it["feature"], norm_raw),
-            "summary": _format_factor_sentence(it, target_lbl, norm_raw.get(it["feature"])),
+            "summary": _format_factor_sentence(it, target_lbl, _extract_original_value(it["feature"], norm_raw)),
             "direction": it.get("direction", "global_importance"),
             "raw_value": it.get("shap_value", it.get("mean_abs_shap")),
         }

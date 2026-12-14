@@ -21,7 +21,7 @@ export function PredictionPage() {
     queryKey: ["prediction-versions"],
     queryFn: () => apiRequest<Array<{ id: string; name: string; version: number; model_type: string; status: string }>>("/models"),
   });
-  const tabular = models?.filter((model) => ["haka", "standalone_kan", "gradient_boosting", "logistic_regression", "majority", "random_forest"].includes(model.model_type));
+  const tabular = models?.filter((model) => ["haka", "standalone_kan", "gradient_boosting", "logistic_regression", "majority"].includes(model.model_type));
   const modelId = selection || tabular?.find((model) => model.model_type === "haka" && model.status === "ACTIVE")?.id || "";
   const { data: schema, error: schemaError } = useQuery({
     queryKey: ["prediction-schema", modelId],

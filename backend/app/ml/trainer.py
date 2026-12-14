@@ -9,7 +9,6 @@ import torch
 import torch.nn.functional as F
 from torch.utils.data import DataLoader, TensorDataset, WeightedRandomSampler
 from sklearn.dummy import DummyClassifier
-from sklearn.ensemble import RandomForestClassifier
 from sklearn.utils.class_weight import compute_class_weight
 
 from .evaluator import evaluate_majority_baseline, evaluate_predictions
@@ -71,15 +70,13 @@ def train_single_tabular_model(
     ablation = model_type.removeprefix("haka_no_") if model_type.startswith("haka_no_") else None
     epoch_history = []
 
-    if model_type in ("majority", "random_forest"):
-        model = DummyClassifier(strategy="most_frequent") if model_type == "majority" else RandomForestClassifier(
-            n_estimators=100, class_weight="balanced", random_state=seed, n_jobs=1,
-        )
+    if model_type == "majority":
+        model = DummyClassifier(strategy="most_frequent")
         model.fit(X_train, y_train)
         test_metrics = evaluate_predictions(y_test, model.predict(X_test))
         test_metrics["val_macro_f1"] = evaluate_predictions(y_val, model.predict(X_val))["macro_f1"]
         artifact_bytes = serialize_joblib(model)
-        display_name = "Majority Baseline" if model_type == "majority" else "Random Forest"
+        display_name = "Majority Baseline"
         architecture = type(model).__name__
 
     elif model_type == "logistic_regression":
@@ -308,7 +305,7 @@ def train_single_tabular_model(
         "display_name": display_name,
         "architecture": architecture,
         "artifact_bytes": artifact_bytes,
-        "artifact_ext": ".joblib" if model_type in ("logistic_regression", "gradient_boosting", "majority", "random_forest") else ".pt",
+        "artifact_ext": ".joblib" if model_type in ("logistic_regression", "gradient_boosting", "majority") else ".pt",
         "metrics": test_metrics,
         "epoch_history": epoch_history,
         "duration_sec": duration,

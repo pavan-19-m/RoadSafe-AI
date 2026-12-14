@@ -1,5 +1,6 @@
 """Dataset ingestion, validation, preview, quality analysis, and real EDA service."""
 
+import csv
 import hashlib
 import io
 import uuid
@@ -27,14 +28,60 @@ def dataset_source_kind(dataset: Dataset) -> str:
     return dataset.quality_summary.get("source_kind", "unknown")
 
 
-def _parse_csv_bytes(content: bytes) -> pd.DataFrame:
+def _sniff_delimiter(sample_text: str) -> str:
+    try:
+        dialect = csv.Sniffer().sniff(sample_text, delimiters=",;\t|")
+        return dialect.delimiter
+    except csv.Error:
+        return ","
+
+
+def _parse_csv_bytes(content: bytes, nrows: Optional[int] = None) -> pd.DataFrame:
+    if b"\x00" in content[:65536]:
+        raise AppError("Malformed CSV: binary or null bytes detected in payload.", status_code=400)
+    sample_bytes = content[:16384]
     for enc in ("utf-8", "utf-8-sig", "latin-1"):
         try:
-            df = pd.read_csv(io.BytesIO(content), encoding=enc, sep=None, engine="python")
-            if len(df.columns) > 1:
-                return df
-        except Exception:
+            sample_text = sample_bytes.decode(enc)
+        except UnicodeDecodeError:
             continue
+        delim = _sniff_delimiter(sample_text)
+        try:
+            df = pd.read_csv(
+                io.BytesIO(content),
+                encoding=enc,
+                sep=delim,
+                engine="c",
+                low_memory=False,
+                nrows=nrows,
+            )
+            if len(df.columns) >= 1:
+                return df
+        except pd.errors.ParserError as exc:
+            raise AppError(
+                "Malformed CSV syntax: invalid quoting or inconsistent record fields.",
+                status_code=400,
+            ) from exc
+        except UnicodeDecodeError:
+            continue
+        except Exception:
+            try:
+                df = pd.read_csv(
+                    io.BytesIO(content),
+                    encoding=enc,
+                    sep=None,
+                    engine="python",
+                    nrows=nrows,
+                )
+                if len(df.columns) >= 1:
+                    return df
+            except pd.errors.ParserError as exc:
+                raise AppError(
+                    "Malformed CSV syntax: invalid quoting or inconsistent record fields.",
+                    status_code=400,
+                ) from exc
+            except Exception:
+                continue
     raise AppError("Unable to parse CSV file. Ensure valid delimiter and UTF-8/Latin-1 encoding.", status_code=400)
 
 
@@ -57,6 +104,8 @@ def ingest_dataset_bytes(
     df = _parse_csv_bytes(content)
 
     settings = get_settings()
+    if len(df.columns) > settings.MAX_DATASET_COLUMNS:
+        raise AppError(f"Dataset exceeds max column limit ({settings.MAX_DATASET_COLUMNS})", status_code=413)
     if len(df) > settings.MAX_DATASET_ROWS:
         raise AppError(f"Dataset exceeds max row limit ({settings.MAX_DATASET_ROWS})", status_code=413)
 
@@ -132,11 +181,12 @@ def get_dataset_or_404(db: Session, dataset_id: str) -> Dataset:
 
 def get_dataset_preview(db: Session, dataset_id: str, limit: int = 25, offset: int = 0) -> dict:
     ds = get_dataset_or_404(db, dataset_id)
-    df = load_dataset_dataframe(ds)
+    raw = get_storage().get_bytes(ds.file_path)
+    df = _parse_csv_bytes(raw, nrows=offset + limit)
     slice_df = df.iloc[offset : offset + limit].fillna("")
     return {
         "dataset_id": ds.id,
-        "total_rows": len(df),
+        "total_rows": ds.row_count or len(df),
         "columns": list(df.columns),
         "records": slice_df.to_dict(orient="records"),
     }
@@ -220,7 +270,7 @@ def compute_dataset_eda(db: Session, dataset_id: str, feature: Optional[str] = N
         "dataset_id": ds.id,
         "dataset_name": ds.name,
         "total_records": len(df_clean),
-        "is_synthetic": ds.is_synthetic,
+        "is_synthetic": dataset_source_kind(ds) == "synthetic",
         "severity_distribution": severity_dist,
         "missing_values": missing_chart,
         "cross_tabulations": cross_tabs,

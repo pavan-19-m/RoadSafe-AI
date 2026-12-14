@@ -73,7 +73,7 @@ def test_combined_haka_and_unseen_shap():
 
         response = client.post("/api/v1/training", headers=admin, json={
             "dataset_id": ids[0], "additional_dataset_ids": ids[1:10], "external_dataset_id": ids[10], "features": ["speed_kmh", "surface"],
-            "model_types": ["haka", "majority", "random_forest", "standalone_kan", "gradient_boosting", "logistic_regression"], "epochs": 2,
+            "model_types": ["haka", "majority", "standalone_kan", "gradient_boosting", "logistic_regression"], "epochs": 2,
         })
         assert response.status_code == 202, response.text
         job_path = f"/api/v1/training/{response.json()['id']}"
@@ -81,7 +81,7 @@ def test_combined_haka_and_unseen_shap():
         assert len(job["configuration"]["datasets"]) == 10
         models = client.get("/api/v1/models", headers=admin).json()
         new_models = [model for model in models if model["training_job_id"] == job["id"]]
-        assert len(new_models) == 6
+        assert len(new_models) == 5
         assert {model["status"] for model in new_models} == {"INACTIVE"}
         assert len({model["metrics"]["comparison_id"] for model in new_models}) == 1
         assert all(model["metrics"]["external"]["test_samples"] == 60 for model in new_models)

@@ -5,7 +5,7 @@ import { apiRequest } from "../lib/api";
 import { useAuth } from "../lib/auth";
 import { ErrorAlert, PageHeader, StatusBadge } from "../components/UiPrimitives";
 
-const algorithms = ["haka", "standalone_kan", "logistic_regression", "gradient_boosting", "random_forest", "majority"];
+const algorithms = ["haka", "standalone_kan", "logistic_regression", "gradient_boosting", "majority"];
 const input = "rounded border border-slate-700 bg-slate-950 p-2";
 interface Dataset { id: string; name: string; row_count: number; selected_features: string[]; is_synthetic: boolean }
 interface Job {
@@ -77,7 +77,7 @@ export function TrainingPage() {
       <div className="grid gap-3 sm:grid-cols-3">
         <label>Model <select className={input} value={selected} onChange={(e) => setSelected(e.target.value)}>
           {algorithms.map((model) => <option key={model} value={model}>{model === "haka" ? "HAKA" : model.replaceAll("_", " ")}</option>)}
-          <option value="all">All six benchmarks</option><option value="ablations">HAKA and three ablations</option></select></label>
+          <option value="all">All five benchmarks</option><option value="ablations">HAKA and three ablations</option></select></label>
         <label>Independent evaluation <select className={input} name="external"><option value="">None</option>
           {datasets.filter((d) => !ids.includes(d.id)).map((d) => <option value={d.id} key={d.id}>{d.name}</option>)}</select></label>
         <label>Class imbalance <select className={input} name="imbalance"><option value="">Use saved default</option>

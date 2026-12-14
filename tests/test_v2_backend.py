@@ -506,3 +506,144 @@ def test_pdf_report_hotspots_ablation_and_batch_predict(
         row["prediction_id"]
         for row in output["predictions"]
     }) == 15
+
+
+def _build_csv_bytes(n_rows: int, n_cols: int) -> bytes:
+    """Build a valid multi-class CSV with exact n_rows and n_cols (including accident_severity)."""
+    assert n_cols >= 2
+    severities = ["Minor", "Serious", "Fatal"]
+    feature_names = [f"feat_{idx}" for idx in range(n_cols - 1)]
+    header = ",".join([*feature_names, "accident_severity"])
+    lines = [header]
+    for row_idx in range(n_rows):
+        vals = [str((row_idx + col_idx) % 10) for col_idx in range(n_cols - 1)]
+        vals.append(severities[row_idx % 3])
+        lines.append(",".join(vals))
+    return "\n".join(lines).encode("utf-8")
+
+
+def test_large_and_wide_csv_uploads_and_limits(client: TestClient, monkeypatch):
+    analyst_hdr = _login(client, "analyst@roadsafe.ai", "Analyst@12345")
+
+    limits_resp = client.get("/api/v1/datasets/limits", headers=analyst_hdr)
+    assert limits_resp.status_code == 200, limits_resp.text
+    limits = limits_resp.json()
+    assert limits["max_upload_size_mb"] >= 1
+    assert limits["max_dataset_rows"] > 500
+    assert limits["max_dataset_columns"] > 500
+
+    cases = [
+        ("small_60x5", 60, 5),
+        ("tall_650x6", 650, 6),
+        ("wide_60x550", 60, 550),
+        ("tall_and_wide_600x520", 600, 520),
+        ("larger_10000x20", 10000, 20),
+    ]
+    for label, rows, cols in cases:
+        payload = _build_csv_bytes(rows, cols)
+        inspect_resp = client.post(
+            "/api/v1/datasets/inspect-upload",
+            headers=analyst_hdr,
+            files={"file": (f"{label}.csv", payload, "text/csv")},
+        )
+        assert inspect_resp.status_code == 200, f"{label} inspect failed: {inspect_resp.text}"
+        inspected = inspect_resp.json()
+        assert inspected["rows"] == rows
+        assert inspected["column_count"] == cols
+        assert len(inspected["columns"]) == cols
+
+        up_resp = client.post(
+            "/api/v1/datasets",
+            headers=analyst_hdr,
+            files={"file": (f"{label}.csv", payload, "text/csv")},
+            data={"name": f"Dataset {label}", "source_kind": "synthetic"},
+        )
+        assert up_resp.status_code == 201, f"{label} upload failed: {up_resp.text}"
+        ds = up_resp.json()
+        assert ds["row_count"] == rows
+        assert ds["column_count"] == cols
+
+        prev_resp = client.get(f"/api/v1/datasets/{ds['id']}/preview?limit=10", headers=analyst_hdr)
+        assert prev_resp.status_code == 200, prev_resp.text
+        prev = prev_resp.json()
+        assert prev["total_rows"] == rows
+        assert len(prev["columns"]) == cols
+        assert len(prev["records"]) == 10
+
+    # Verify configurable limits reject with 413 rather than silently truncating
+    from backend.app.core.config import get_settings
+    settings = get_settings()
+    monkeypatch.setattr(settings, "MAX_DATASET_COLUMNS", 10)
+    too_wide = client.post(
+        "/api/v1/datasets",
+        headers=analyst_hdr,
+        files={"file": ("too_wide.csv", _build_csv_bytes(10, 12), "text/csv")},
+        data={"name": "Too Wide", "source_kind": "synthetic"},
+    )
+    assert too_wide.status_code == 413, too_wide.text
+    assert "column limit" in too_wide.text.lower()
+
+    monkeypatch.setattr(settings, "MAX_DATASET_COLUMNS", 5000)
+    monkeypatch.setattr(settings, "MAX_DATASET_ROWS", 15)
+    too_tall = client.post(
+        "/api/v1/datasets",
+        headers=analyst_hdr,
+        files={"file": ("too_tall.csv", _build_csv_bytes(20, 4), "text/csv")},
+        data={"name": "Too Tall", "source_kind": "synthetic"},
+    )
+    assert too_tall.status_code == 413, too_tall.text
+    assert "row limit" in too_tall.text.lower()
+
+
+def test_random_forest_rejected_from_required_comparison(client: TestClient):
+    analyst_hdr = _login(client, "analyst@roadsafe.ai", "Analyst@12345")
+    resp = client.post(
+        "/api/v1/training",
+        headers=analyst_hdr,
+        json={"dataset_id": "dummy", "model_types": ["random_forest"]},
+    )
+    assert resp.status_code == 422, resp.text
+
+
+def test_malformed_csv_vs_missing_target_errors(client: TestClient):
+    analyst_hdr = _login(client, "analyst@roadsafe.ai", "Analyst@12345")
+
+    # 1. Binary / null bytes in CSV
+    null_resp = client.post(
+        "/api/v1/datasets",
+        headers=analyst_hdr,
+        files={"file": ("nulls.csv", b"a,b\n\x00\x01,2\n", "text/csv")},
+        data={"name": "Null Bytes"},
+    )
+    assert null_resp.status_code == 400
+    assert "null bytes" in null_resp.json()["detail"].lower()
+
+    # 2. Unclosed quote in CSV
+    quote_resp = client.post(
+        "/api/v1/datasets",
+        headers=analyst_hdr,
+        files={"file": ("bad_quote.csv", b'a,b,accident_severity\n"unclosed,1,Minor\n', "text/csv")},
+        data={"name": "Bad Quote"},
+    )
+    assert quote_resp.status_code == 400
+    assert "malformed csv syntax" in quote_resp.json()["detail"].lower()
+
+    # 3. Inconsistent field counts across records
+    fields_resp = client.post(
+        "/api/v1/datasets",
+        headers=analyst_hdr,
+        files={"file": ("bad_fields.csv", b"a,b,accident_severity\n1,2,Minor\n1,2,3,4,5\n", "text/csv")},
+        data={"name": "Bad Fields"},
+    )
+    assert fields_resp.status_code == 400
+    assert "malformed csv syntax" in fields_resp.json()["detail"].lower()
+
+    # 4. Valid CSV missing target column -> distinct schema error
+    missing_target = client.post(
+        "/api/v1/datasets",
+        headers=analyst_hdr,
+        files={"file": ("no_target.csv", b"col_a,col_b,col_c\n1,2,3\n", "text/csv")},
+        data={"name": "No Target"},
+    )
+    assert missing_target.status_code == 400
+    assert "target column" in missing_target.json()["detail"].lower()

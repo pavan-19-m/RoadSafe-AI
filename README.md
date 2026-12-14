@@ -63,7 +63,7 @@ TorchVision downloads its COCO detector weights on first use when they are absen
 
 1. Open **Datasets**. Upload a labelled CSV or delimited TXT. Record the source type and licence. Review the suggested target and feature columns, then use the controls to map aliases, label codes and unit conversions. Optional expert JSON supports category transformations. Multiple files in one selection share the same mapping. Set the source injury target and confirm that the label definitions match Minor, Serious and Fatal injury. A custom injury label such as `1` must be mapped explicitly to its documented class.
 2. To combine sources, give equivalent inputs the same names and units in every upload. For example, use `{"speed_mph":"speed_kmh"}` under aliases and `{"speed_kmh":1.609344}` under multipliers. Repeat the upload with a new name to retain a revised mapping while preserving the prior version. The original file remains downloadable.
-3. Open **Model Training** as an administrator. Select datasets with the checkboxes and review the suggested shared predictors. Select an independently sourced labelled dataset for external evaluation if available. Choose HAKA for an independent run, all six benchmarks for a common-split comparison, or HAKA and three ablations. Click Start training. Keep IDs, injuries, fatalities, casualty counts and post-outcome data out of the predictors.
+3. Open **Model Training** as an administrator. Select datasets with the checkboxes and review the suggested shared predictors. Select an independently sourced labelled dataset for external evaluation if available. Choose HAKA for an independent run, all five benchmarks (HAKA, Standalone KAN, Logistic Regression, Gradient Boosting, and Majority Baseline) for a common-split comparison, or HAKA and three ablations. Click Start training. Keep IDs, injuries, fatalities, casualty counts and post-outcome data out of the predictors.
 4. Inspect the job, class counts, curves and logs on Model Training. Open Model Registry, verify the checkpoint, and activate the version you want to use. Model Comparison shows common-split benchmarks. To roll back, activate the earlier version of that model type. Checkpoint files stay available across activations.
 5. Open **Prediction**, choose a version, and select **Single Prediction** or **Batch CSV Prediction**. For batch inference select a labelled or unlabelled CSV and map it to the chosen schema if needed. The batch view shows progress, row status, probabilities, signed SHAP for each class and dataset summaries. Export CSV or complete JSON. Labelled rows add evaluation metrics. Synthetic tests and examples are separate from real-source evaluation.
 
@@ -94,10 +94,12 @@ Remove-Item Env:DATABASE_URL, Env:LOCAL_STORAGE_DIR, Env:ROADSAFE_LEGACY_DB_PATH
 
 ## Upload limits
 
-The local configuration defaults to 50 MiB per CSV file and 64 MiB total per damage dataset upload. For a larger upload, set these variables before running `run.py`, using sizes appropriate for your machine. Image size and ZIP expansion checks still apply.
+The local configuration defaults to 50 MB per CSV file (`MAX_UPLOAD_SIZE_MB=50`), 250,000 rows (`MAX_DATASET_ROWS=250000`), 5,000 columns (`MAX_DATASET_COLUMNS=5000`), and 64 MB total per damage dataset upload (`MAX_DAMAGE_ARCHIVE_MB=64`). All nine bundled tabular datasets (`indian_roads_dataset_utf8.csv` and `Bengaluru_SYNTHETIC_Training_01..08.csv`) are synthetic and labelled accordingly. For larger uploads, set these variables before running `run.py`, using sizes appropriate for your machine. Image size and ZIP expansion checks still apply.
 
 ```powershell
 $env:MAX_UPLOAD_SIZE_MB = "80"
+$env:MAX_DATASET_ROWS = "250000"
+$env:MAX_DATASET_COLUMNS = "5000"
 $env:MAX_DAMAGE_ARCHIVE_MB = "96"
 ```
 

@@ -150,9 +150,10 @@
           "Minor": 11025,
           "Serious": 5988,
           "Fatal": 2987
-        }
+        },
+        "source_kind": "synthetic"
       },
-      "is_synthetic": 0,
+      "is_synthetic": 1,
       "status": "VALIDATED",
       "created_at": "2026-12-09 04:49:33.192403"
     },
@@ -296,9 +297,9 @@
           "Serious": 175,
           "Fatal": 75
         },
-        "source_kind": "unknown"
+        "source_kind": "synthetic"
       },
-      "is_synthetic": 0,
+      "is_synthetic": 1,
       "status": "VALIDATED",
       "created_at": "2026-12-11 05:37:13.024005"
     },
@@ -442,9 +443,9 @@
           "Serious": 175,
           "Fatal": 75
         },
-        "source_kind": "unknown"
+        "source_kind": "synthetic"
       },
-      "is_synthetic": 0,
+      "is_synthetic": 1,
       "status": "VALIDATED",
       "created_at": "2026-12-11 05:37:13.128914"
     },
@@ -588,9 +589,9 @@
           "Serious": 175,
           "Fatal": 75
         },
-        "source_kind": "unknown"
+        "source_kind": "synthetic"
       },
-      "is_synthetic": 0,
+      "is_synthetic": 1,
       "status": "VALIDATED",
       "created_at": "2026-12-11 05:37:13.279730"
     },
@@ -734,9 +735,9 @@
           "Serious": 175,
           "Fatal": 75
         },
-        "source_kind": "unknown"
+        "source_kind": "synthetic"
       },
-      "is_synthetic": 0,
+      "is_synthetic": 1,
       "status": "VALIDATED",
       "created_at": "2026-12-11 05:37:13.412834"
     },
@@ -880,9 +881,9 @@
           "Serious": 175,
           "Fatal": 75
         },
-        "source_kind": "unknown"
+        "source_kind": "synthetic"
       },
-      "is_synthetic": 0,
+      "is_synthetic": 1,
       "status": "VALIDATED",
       "created_at": "2026-12-11 05:37:13.510227"
     },
@@ -1026,9 +1027,9 @@
           "Serious": 175,
           "Fatal": 75
         },
-        "source_kind": "unknown"
+        "source_kind": "synthetic"
       },
-      "is_synthetic": 0,
+      "is_synthetic": 1,
       "status": "VALIDATED",
       "created_at": "2026-12-11 05:37:13.603341"
     },
@@ -1172,9 +1173,9 @@
           "Serious": 175,
           "Fatal": 75
         },
-        "source_kind": "unknown"
+        "source_kind": "synthetic"
       },
-      "is_synthetic": 0,
+      "is_synthetic": 1,
       "status": "VALIDATED",
       "created_at": "2026-12-11 05:37:13.689192"
     },
@@ -1318,9 +1319,9 @@
           "Serious": 175,
           "Fatal": 75
         },
-        "source_kind": "unknown"
+        "source_kind": "synthetic"
       },
-      "is_synthetic": 0,
+      "is_synthetic": 1,
       "status": "VALIDATED",
       "created_at": "2026-12-11 05:37:13.774873"
     }

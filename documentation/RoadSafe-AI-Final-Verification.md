@@ -28,8 +28,9 @@ The benchmark used ten explicitly synthetic CSVs with different input column nam
 | Standalone KAN | 0.3667 | 0.3599 | 0.2667 |
 | Logistic regression | 0.2444 | 0.2384 | 0.1667 |
 | HistGradientBoosting | 0.1444 | 0.1407 | 0.1667 |
-| Random forest | 0.0111 | 0.0104 | 0.1667 |
 | Majority baseline | 0.3333 | 0.1667 | 0.1667 |
+
+*(Note: Random Forest was removed from the required model comparison in the final release; the required tabular models are Logistic Regression, Gradient Boosting, Standalone KAN, and HAKA, alongside the Majority baseline.)*
 
 The packaged historical HAKA v2 registry reports 54.17% accuracy and 0.2586 macro F1 on 3,000 held-out rows associated with the bundled Indian synthetic source. It is a stored result with a different dataset and split. A comparable before-and-after evaluation using the exact historical holdout was unavailable. The fixture results establish functionality and do not measure generalization or minority recall on real accidents.
 
@@ -53,7 +54,7 @@ $env:MKL_NUM_THREADS = "2"
 Open [RoadSafe AI](http://127.0.0.1:8000) and use the existing project login. The frontend is compiled in the ZIP. On subsequent starts, use the two thread settings and the run.py command. See the README for reproducing the test suite with disposable databases and for setting upload limits.
 
 1. In **Dataset Explorer**, choose labelled CSVs, check suggested target, confirm label semantics, and map common column names and units. Upload differing schemas individually so each has its own mapping.
-2. In **Model Training**, select compatible datasets, review common features and choose HAKA, all six benchmarks, or the ablation run. Choose a separate independent evaluation source when available. Start training. Inspect status, class counts and curves.
+2. In **Model Training**, select compatible datasets, review common features and choose HAKA, all five benchmarks (HAKA, Standalone KAN, Logistic Regression, Gradient Boosting, and Majority Baseline), or the ablation run. Choose a separate independent evaluation source when available. Start training. Inspect status, class counts and curves.
 3. In **Model Registry**, verify and activate an evaluated version. To roll back, activate the earlier version. In **Model Comparison**, select the common run and check each evaluation's dataset and scope.
 4. In **Accident Severity Prediction**, choose the intended version and select Batch CSV Prediction for an unseen CSV. Map the input, run prediction, click a row and choose the explained class. Use the CSV and JSON exports. **SHAP Explainability** also provides Global, Local and Batch views.
 5. In **Accident Image Analysis**, select one or more labelled damage ZIPs, validate them, choose training settings and train. Activate the evaluated version and upload one to ten unseen images. Review the separate scene context and Grad-CAM results.

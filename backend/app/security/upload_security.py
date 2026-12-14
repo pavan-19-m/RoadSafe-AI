@@ -36,6 +36,8 @@ def validate_csv_upload(filename: str, content: bytes) -> None:
     head = content[:64].lstrip()
     if head.startswith((b"MZ", b"\x7fELF", b"PK\x03\x04", b"%PDF", b"<html", b"<!DOCTYPE", b"<script")):
         raise AppError("File content rejected: invalid or unsafe CSV payload", status_code=400)
+    if b"\x00" in content[:65536]:
+        raise AppError("File content rejected: binary or null bytes detected in CSV payload", status_code=400)
 
 
 def validate_image_upload(filename: str, content: bytes) -> Image.Image:

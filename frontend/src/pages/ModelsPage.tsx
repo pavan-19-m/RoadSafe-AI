@@ -44,7 +44,7 @@ export function ModelsPage({ mode = "comparison" }: { mode?: "comparison" | "reg
   });
 
   const tabularModels = (models || []).filter((m) =>
-    ["logistic_regression", "gradient_boosting", "standalone_kan", "haka", "majority", "random_forest", "haka_no_autoencoder", "haka_no_attention", "haka_no_kan"].includes(m.model_type)
+    ["logistic_regression", "gradient_boosting", "standalone_kan", "haka", "majority", "haka_no_autoencoder", "haka_no_attention", "haka_no_kan"].includes(m.model_type)
   );
 
   const comparisons = Array.from(new Set(tabularModels.map((model) => model.training_job_id).filter((id): id is string => Boolean(id))));

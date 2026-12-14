@@ -33,15 +33,63 @@ def dataset_response(dataset):
     return DatasetOut.model_validate(dataset).model_copy(update={"is_synthetic": dataset_source_kind(dataset) == "synthetic"})
 
 
+def _read_upload_sync(upload: UploadFile, max_bytes: int) -> bytes:
+    chunks = bytearray()
+    chunk_size = 1024 * 1024
+    while True:
+        chunk = upload.file.read(chunk_size)
+        if not chunk:
+            break
+        chunks.extend(chunk)
+        if len(chunks) > max_bytes:
+            raise AppError(
+                f"CSV file exceeds {get_settings().MAX_UPLOAD_SIZE_MB} MB limit",
+                status_code=413,
+            )
+    return bytes(chunks)
+
+
+async def _read_upload_async(upload: UploadFile, max_bytes: int) -> bytes:
+    chunks = bytearray()
+    chunk_size = 1024 * 1024
+    while True:
+        chunk = await upload.read(chunk_size)
+        if not chunk:
+            break
+        chunks.extend(chunk)
+        if len(chunks) > max_bytes:
+            raise AppError(
+                f"CSV file exceeds {get_settings().MAX_UPLOAD_SIZE_MB} MB limit",
+                status_code=413,
+            )
+    return bytes(chunks)
+
+
+@router.get("/limits")
+def get_dataset_limits(_: User = Depends(get_current_user)):
+    settings = get_settings()
+    return {
+        "max_upload_size_mb": settings.MAX_UPLOAD_SIZE_MB,
+        "max_dataset_rows": settings.MAX_DATASET_ROWS,
+        "max_dataset_columns": settings.MAX_DATASET_COLUMNS,
+        "allowed_extensions": [".csv", ".txt"],
+    }
+
+
 @router.post("/inspect-upload")
 def inspect_upload(file: UploadFile = File(...), _: User = Depends(require_roles(Role.ADMIN, Role.ANALYST))):
     from ...security.upload_security import validate_csv_upload
 
-    limit = get_settings().MAX_UPLOAD_SIZE_MB * 1024**2
-    content = file.file.read(limit + 1)
+    settings = get_settings()
+    limit = settings.MAX_UPLOAD_SIZE_MB * 1024**2
+    content = _read_upload_sync(file, limit)
     validate_csv_upload(file.filename or "upload.csv", content)
     frame = _parse_csv_bytes(content)
-    return {"rows": len(frame), "columns": [
+    if len(frame.columns) > settings.MAX_DATASET_COLUMNS:
+        raise AppError(f"Dataset exceeds max column limit ({settings.MAX_DATASET_COLUMNS})", status_code=413)
+    if len(frame) > settings.MAX_DATASET_ROWS:
+        raise AppError(f"Dataset exceeds max row limit ({settings.MAX_DATASET_ROWS})", status_code=413)
+    return {"rows": len(frame), "column_count": len(frame.columns), "columns": [
         {"name": name, "type": str(frame[name].dtype),
          "values": [str(value) for value in frame[name].dropna().unique()[:20]],
          "distinct": int(frame[name].nunique())}
@@ -65,7 +113,7 @@ async def upload_dataset(
     user: User = Depends(require_roles(Role.ADMIN, Role.ANALYST)),
     _: None = Depends(rate_limit_dependency("upload", get_settings().RATE_LIMIT_UPLOAD_PER_MIN)),
 ):
-    content = await file.read(get_settings().MAX_UPLOAD_SIZE_MB * 1024**2 + 1)
+    content = await _read_upload_async(file, get_settings().MAX_UPLOAD_SIZE_MB * 1024**2)
     try:
         profile = CsvMapping.model_validate_json(mapping) if mapping else None
     except ValueError as exc:

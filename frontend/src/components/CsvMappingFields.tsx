@@ -35,9 +35,10 @@ export function readMapping(form: HTMLFormElement): CsvMapping {
 export function CsvMappingFields({ file, modelFeatures = [] }: { file?: File | null; modelFeatures?: string[] }) {
   const [target, setTarget] = useState("");
   const [columns, setColumns] = useState<Column[]>([]);
+  const [colFilter, setColFilter] = useState("");
   const [error, setError] = useState("");
   useEffect(() => {
-    setColumns([]); setTarget(""); setError("");
+    setColumns([]); setTarget(""); setColFilter(""); setError("");
     if (!file) return;
     let current = true;
     const body = new FormData(); body.append("file", file);
@@ -55,11 +56,38 @@ export function CsvMappingFields({ file, modelFeatures = [] }: { file?: File | n
     <label className="block">Injury target column {columns.length ? <select name="target" className="bg-slate-950 p-2" value={target} onChange={(e) => setTarget(e.target.value)}>
       <option value="">No explicit target</option>{columns.map(({ name }) => <option key={name}>{name}</option>)}
     </select> : <input name="target" value={target} onChange={(e) => setTarget(e.target.value)} className="bg-slate-950 p-2" />}</label>
-    {columns.filter(({ name }) => name !== target).map(({ name }) => <div className="flex flex-wrap gap-2" key={name}>
-      <label>{name} → <input name={`alias:${name}`} list="roadsafe-features" defaultValue={aliases[normalize(name)] || ""}
-        className="bg-slate-950 p-1" placeholder="Keep original name" /></label>
-      <label>Unit factor <input className="w-28 bg-slate-950 p-1" type="number" step="any" min="0.00000001" name={`scale:${name}`} placeholder="1" /></label>
-    </div>)}
+    {columns.length > 25 && (
+      <label className="block text-xs text-slate-300">
+        Filter {columns.length} columns{" "}
+        <input
+          type="search"
+          value={colFilter}
+          onChange={(e) => setColFilter(e.target.value)}
+          placeholder="Search column name..."
+          className="ml-2 rounded border border-slate-700 bg-slate-950 px-2 py-1 text-xs"
+        />
+      </label>
+    )}
+    {(() => {
+      const mappable = columns.filter(
+        ({ name }) => name !== target && (!colFilter || name.toLowerCase().includes(colFilter.toLowerCase()))
+      );
+      const visibleCols = mappable.slice(0, 50);
+      return (
+        <>
+          {mappable.length > 50 && (
+            <p className="text-[11px] text-slate-400">
+              Showing 50 of {mappable.length} matching columns. Use the filter above to locate specific columns.
+            </p>
+          )}
+          {visibleCols.map(({ name }) => <div className="flex flex-wrap gap-2" key={name}>
+            <label>{name} → <input name={`alias:${name}`} list="roadsafe-features" defaultValue={aliases[normalize(name)] || ""}
+              className="bg-slate-950 p-1" placeholder="Keep original name" /></label>
+            <label>Unit factor <input className="w-28 bg-slate-950 p-1" type="number" step="any" min="0.00000001" name={`scale:${name}`} placeholder="1" /></label>
+          </div>)}
+        </>
+      );
+    })()}
     <datalist id="roadsafe-features">{[...new Set([...canonical, ...modelFeatures])].map((name) => <option key={name} value={name} />)}</datalist>
     {target && <>
       {columns.find(({ name }) => name === target)?.values.map((value) => <label className="mr-2 inline-block" key={`${target}:${value}`}>{value} →
