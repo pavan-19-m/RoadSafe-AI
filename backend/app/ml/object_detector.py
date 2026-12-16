@@ -1,6 +1,7 @@
 """High-accuracy COCO-pretrained Vehicle & Person Object Detection using FasterRCNN-ResNet50-FPN-v2."""
 
 import io
+from math import isfinite
 from functools import lru_cache
 from typing import Dict, List
 from PIL import Image, ImageDraw
@@ -61,7 +62,7 @@ def detect_road_objects(pil_img: Image.Image, score_threshold: float = 0.55) -> 
         outputs["labels"].cpu().tolist(),
         outputs["scores"].cpu().tolist(),
     ):
-        if score < score_threshold:
+        if not isfinite(score) or not all(isfinite(value) for value in box) or score < score_threshold:
             continue
         cls_name = categories[lbl_idx] if lbl_idx < len(categories) else "unknown"
         if cls_name not in ROAD_RELEVANT_CLASSES:

@@ -36,6 +36,8 @@ class GradCAM:
         self.model.zero_grad()
 
         logits = self.model(input_tensor)
+        if not torch.isfinite(logits).all():
+            raise ValueError("Grad-CAM requires finite model logits")
         probs = F.softmax(logits, dim=-1).detach().cpu().numpy()[0]
         pred_idx = int(np.argmax(probs))
         cls_idx = pred_idx if target_class is None else int(target_class)
@@ -45,6 +47,8 @@ class GradCAM:
 
         grads = self.gradients[0].cpu().numpy()   # (C, H, W)
         acts = self.activations[0].cpu().numpy()   # (C, H, W)
+        if not np.isfinite(grads).all() or not np.isfinite(acts).all():
+            raise ValueError("Grad-CAM received non-finite activations or gradients")
         weights = np.mean(grads, axis=(1, 2))      # (C,)
 
         cam = np.zeros(acts.shape[1:], dtype=np.float32)

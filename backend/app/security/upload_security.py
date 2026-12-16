@@ -4,7 +4,7 @@ import io
 import os
 import re
 import uuid
-from PIL import Image
+from PIL import Image, ImageOps
 from ..core.config import get_settings
 from ..core.exceptions import AppError
 
@@ -59,7 +59,7 @@ def validate_image_upload(filename: str, content: bytes) -> Image.Image:
         with Image.open(io.BytesIO(content)) as img:
             img.verify()
         with Image.open(io.BytesIO(content)) as img:
-            rgb = img.convert("RGB")
+            rgb = ImageOps.exif_transpose(img).convert("RGB")
             w, h = rgb.size
             if w < 16 or h < 16 or w * h > settings.MAX_IMAGE_PIXELS:
                 raise AppError("Image dimensions out of permitted bounds", status_code=400)

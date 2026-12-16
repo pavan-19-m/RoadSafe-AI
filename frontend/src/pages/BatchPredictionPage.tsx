@@ -1,3 +1,4 @@
+import { useQuery } from "@tanstack/react-query";
 import React, { useState } from "react";
 import { Upload, Download, FileSpreadsheet } from "lucide-react";
 import { apiRequest, ApiError } from "../lib/api";
@@ -12,12 +13,14 @@ interface BatchRow {
   reason?: string;
 }
 
-interface BatchResponse {
-  count: number;
-  model_name: string;
+interface BatchStatus {
+  status: string;
+  processed_rows: number;
+  total_rows: number;
+  model_name?: string;
   model_version: number;
-  model_type: string;
-  predictions: BatchRow[];
+  error_message?: string;
+  metrics?: { accuracy: number; macro_f1: number; test_samples: number };
 }
 
 export function BatchPredictionPage() {
@@ -25,12 +28,39 @@ export function BatchPredictionPage() {
   const [modelType, setModelType] = useState("haka");
   const [loading, setLoading] = useState(false);
   const [err, setErr] = useState<string | null>(null);
-  const [result, setResult] = useState<BatchResponse | null>(null);
+  const [jobId, setJobId] = useState("");
+  const [offset, setOffset] = useState(0);
+  const { data: job, error: statusError, refetch } = useQuery({
+    queryKey: ["prediction-job", jobId],
+    enabled: Boolean(jobId),
+    queryFn: () => apiRequest<BatchStatus>(`/predictions/batch-jobs/${jobId}`),
+    refetchInterval: (query) => !query.state.data || ["QUEUED", "RUNNING"].includes(query.state.data.status) ? 1200 : false,
+  });
+  const { data: result, error: pageError } = useQuery({
+    queryKey: ["prediction-page", jobId, offset, job?.processed_rows],
+    enabled: Boolean(job?.processed_rows),
+    queryFn: () => apiRequest<{ predictions: BatchRow[] }>(`/predictions/batch-jobs/${jobId}/results?offset=${offset}`),
+  });
+  const active = Boolean(jobId) && (!job || ["QUEUED", "RUNNING"].includes(job.status));
+
+  const jobAction = async (action: "cancel" | "resume") => {
+    setLoading(true);
+    setErr(null);
+    try {
+      const path = action === "cancel" ? `/training/${jobId}/cancel` : `/predictions/batch-jobs/${jobId}/resume`;
+      await apiRequest(path, { method: "POST" });
+      await refetch();
+    } catch (error) {
+      setErr(error instanceof Error ? error.message : "Batch action failed");
+    } finally {
+      setLoading(false);
+    }
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!file) {
-      setErr("Please select a CSV file first.");
+      setErr("Please select a CSV or Excel file first.");
       return;
     }
     setLoading(true);
@@ -38,11 +68,12 @@ export function BatchPredictionPage() {
     try {
       const fd = new FormData();
       fd.append("file", file);
-      const res = await apiRequest<BatchResponse>(`/predictions/batch?model_type=${encodeURIComponent(modelType)}&include_shap=false`, {
+      const res = await apiRequest<{ job_id: string }>(`/predictions/batch-jobs?model_type=${encodeURIComponent(modelType)}&include_shap=false`, {
         method: "POST",
         body: fd,
       });
-      setResult(res);
+      setOffset(0);
+      setJobId(res.job_id);
     } catch (error) {
       setErr(error instanceof ApiError ? error.message : "Batch prediction failed");
     } finally {
@@ -50,46 +81,24 @@ export function BatchPredictionPage() {
     }
   };
 
-  const downloadCsv = () => {
-    if (!result) return;
-    const headers = ["row_index", "predicted_severity", "confidence", "prob_minor", "prob_serious", "prob_fatal"];
-    const lines = [headers.join(",")];
-    for (const r of result.predictions) {
-      lines.push([
-        r.row_index,
-        r.predicted_severity ?? "Rejected",
-        r.confidence ?? "",
-        r.probabilities?.["Minor"] ?? "",
-        r.probabilities?.["Serious"] ?? "",
-        r.probabilities?.["Fatal"] ?? "",
-      ].join(","));
-    }
-    const blob = new Blob([lines.join("\n")], { type: "text/csv;charset=utf-8;" });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = `roadsafe_batch_${result.model_type}_v${result.model_version}.csv`;
-    a.click();
-    URL.revokeObjectURL(url);
-  };
-
   return (
     <div className="space-y-6">
       <PageHeader
         title="CSV Batch Severity Prediction"
-        subtitle="Upload a tabular CSV file for validated batch inference and export predictions."
+        subtitle="Upload a CSV or Excel workbook to predict severity and export results."
       />
 
-      {err && <ErrorAlert message={err} />}
+      {(err || job?.error_message || statusError?.message || pageError?.message) &&
+        <ErrorAlert message={err || job?.error_message || statusError?.message || pageError?.message || ""} />}
 
       <form onSubmit={handleSubmit} className="rs-card flex flex-wrap items-center justify-between gap-4 p-4">
         <div className="flex flex-wrap items-center gap-3">
           <label className="inline-flex cursor-pointer items-center gap-2 rounded-lg border border-dashed border-[#253A4D] bg-[#101820] px-3 py-2 text-xs text-[#F2F4F5] hover:border-[#E04F45]">
             <Upload className="h-4 w-4 text-[#E04F45]" />
-            <span>{file ? file.name : "Choose CSV File"}</span>
+            <span>{file ? file.name : "Choose CSV or Excel File"}</span>
             <input
               type="file"
-              accept=".csv,text/csv"
+              accept=".csv,.xlsx,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
               className="hidden"
               onChange={(e) => setFile(e.target.files?.[0] || null)}
             />
@@ -109,25 +118,26 @@ export function BatchPredictionPage() {
         <div className="flex items-center gap-2">
           <button
             type="submit"
-            disabled={loading || !file}
+            disabled={loading || active || !file}
             className="rs-btn-primary inline-flex items-center gap-2 px-4 py-2 text-xs disabled:opacity-50"
           >
             <FileSpreadsheet className="h-3.5 w-3.5" />
-            {loading ? "Processing Batch..." : "Run Batch Prediction"}
+            {loading || active ? "Processing Batch..." : "Run Batch Prediction"}
           </button>
-          {result && (
-            <button
-              type="button"
-              onClick={downloadCsv}
-              className="inline-flex items-center gap-2 rounded-lg border border-[#253A4D] px-3 py-2 text-xs text-[#F2F4F5] hover:border-[#E04F45]"
-            >
-              <Download className="h-3.5 w-3.5" />
-              Export CSV
-            </button>
+          {job?.status === "COMPLETED" && (
+            <a href={`/api/v1/predictions/batch-jobs/${jobId}/export`}
+              className="inline-flex items-center gap-2 rounded-lg border border-[#253A4D] px-3 py-2 text-xs">
+              <Download className="h-3.5 w-3.5" /> Export CSV
+            </a>
           )}
+          {job?.status === "RUNNING" && <button type="button" disabled={loading} onClick={() => void jobAction("cancel")}>Cancel</button>}
+          {job && ["CANCELLED", "FAILED", "INTERRUPTED"].includes(job.status) &&
+            <button type="button" disabled={loading} onClick={() => void jobAction("resume")}>Resume</button>}
         </div>
       </form>
 
+      {job && <p role="status" className="text-sm">{job.status} · {job.processed_rows.toLocaleString()} / {job.total_rows.toLocaleString()} rows
+        {job.metrics && <> · Accuracy {(job.metrics.accuracy * 100).toFixed(1)}% on {job.metrics.test_samples} labelled rows</>}</p>}
       {!result ? (
         <EmptyState
           title="No batch predictions run yet"
@@ -137,8 +147,8 @@ export function BatchPredictionPage() {
         <div className="rs-card overflow-x-auto p-4">
           <div className="mb-3 flex items-center justify-between text-xs text-[#A7B1BA]">
             <span>
-              Processed <strong className="text-[#F2F4F5]">{result.count}</strong> rows using{" "}
-              <strong className="text-[#F2F4F5]">{result.model_name} (v{result.model_version})</strong>
+              Processed <strong className="text-[#F2F4F5]">{job?.processed_rows}</strong> rows using{" "}
+              <strong className="text-[#F2F4F5]">{job?.model_name ?? modelType} (v{job?.model_version})</strong>
             </span>
           </div>
           <table className="w-full text-left text-xs">
@@ -153,7 +163,7 @@ export function BatchPredictionPage() {
               </tr>
             </thead>
             <tbody>
-              {result.predictions.slice(0, 100).map((r) => (
+              {result.predictions.map((r) => (
                 <tr key={r.row_index} className="border-b border-[#253A4D]/50">
                   <td className="py-2 font-mono text-[#A7B1BA]">{r.row_index}</td>
                   <td className="py-2" title={r.reason}><StatusBadge status={r.predicted_severity ?? "Rejected"} /></td>
@@ -165,9 +175,11 @@ export function BatchPredictionPage() {
               ))}
             </tbody>
           </table>
-          {result.predictions.length > 100 && (
-            <p className="mt-2 text-[11px] text-[#A7B1BA]">Showing first 100 rows. Use Export CSV for all {result.count} rows.</p>
-          )}
+          <div className="mt-3 flex gap-4 text-xs">
+            <button disabled={offset === 0} onClick={() => setOffset(offset - 100)}>Previous</button>
+            <span>Page {offset / 100 + 1}</span>
+            <button disabled={offset + 100 >= (job?.processed_rows ?? 0)} onClick={() => setOffset(offset + 100)}>Next</button>
+          </div>
         </div>
       )}
     </div>

@@ -8,10 +8,12 @@ from fastapi.responses import StreamingResponse
 from sqlalchemy.orm import Session
 
 from ...core.config import get_settings
-from ...core.exceptions import NotFoundError
+from ...core.exceptions import AppError, NotFoundError
 from ...db.models import BatchImageExperiment, ImageAnalysis, ModelRecord, User
 from ...db.session import get_db
 from ...ml.accident_cnn import ACCIDENT_CLASSES, collect_accident_images
+from ...ml.damage_archive import DAMAGE_CLASSES, MAX_IMAGE
+from ...services.damage_service import DAMAGE_MODEL
 from ...ml.image_cnn import IMAGE_CLASSES, collect_road_images
 from ...security.rate_limit import rate_limit_dependency
 from ...security.rbac import Role, get_current_user, require_roles
@@ -44,6 +46,8 @@ def get_vision_models_info(db: Session = Depends(get_db), _: User = Depends(get_
         .order_by(ModelRecord.version.desc())
         .first()
     )
+    damage_rec = (db.query(ModelRecord).filter_by(model_type=DAMAGE_MODEL, status="ACTIVE")
+                  .order_by(ModelRecord.version.desc()).first())
     return {
         "tasks": [
             {
@@ -65,6 +69,15 @@ def get_vision_models_info(db: Session = Depends(get_db), _: User = Depends(get_
                 "version": road_rec.version if road_rec else None,
                 "metrics": road_rec.metrics if road_rec else None,
                 "limitations": "Road-surface classification only; never used for accident severity or crash causation.",
+            },
+            {
+                "task_type": "vehicle_damage",
+                "name": damage_rec.name if damage_rec else "Vehicle Damage Severity (ResNet18)",
+                "purpose": "Classifies visible vehicle damage.",
+                "labels": DAMAGE_CLASSES,
+                "version": damage_rec.version if damage_rec else None,
+                "metrics": damage_rec.metrics if damage_rec else None,
+                "limitations": "Visible damage cannot establish human injury severity.",
             },
             {
                 "task_type": "object_detection",
@@ -111,17 +124,22 @@ def train_cnn(
 async def analyze_image(
     file: Optional[UploadFile] = File(default=None),
     sample_id: Optional[int] = Query(default=None),
-    task_type: str = Query(default="accident_scene", pattern="^(accident_scene|road_surface)$"),
-    target_class: Optional[int] = Query(default=None, ge=0, le=1),
+    task_type: str = Query(default="accident_scene", pattern="^(accident_scene|road_surface|vehicle_damage)$"),
+    target_class: Optional[int] = Query(default=None, ge=0, le=2),
     db: Session = Depends(get_db),
     user: User = Depends(require_roles(Role.ADMIN, Role.ANALYST)),
     _: None = Depends(rate_limit_dependency("image", get_settings().RATE_LIMIT_PREDICT_PER_MIN)),
 ):
+    if target_class == 2 and task_type != "vehicle_damage":
+        raise AppError("Grad-CAM target is outside this model’s class range", status_code=422)
     gt_label = None
     if file is not None:
-        content = await file.read()
+        limit = MAX_IMAGE if task_type == "vehicle_damage" else get_settings().MAX_IMAGE_SIZE_MB * 1024**2
+        content = await file.read(limit + 1)
         filename = file.filename or "road_image.jpg"
     elif sample_id is not None:
+        if task_type == "vehicle_damage":
+            raise AppError("Upload a vehicle photo for damage analysis", status_code=422)
         if task_type == "road_surface":
             samples = collect_road_images(DEFAULT_IMAGE_ROOT)
             classes = IMAGE_CLASSES
@@ -146,13 +164,16 @@ async def analyze_image(
         task_type=task_type,
         target_class=target_class,
         ground_truth_label=gt_label,
-        run_detector=True,
+        run_detector=task_type != "vehicle_damage",
     )
     model_rec = db.query(ModelRecord).filter(ModelRecord.id == row.model_id).first() if row.model_id else None
     return {
         "id": row.id,
         "original_filename": row.original_filename,
         "task_type": row.task_type,
+        "model_id": row.model_id,
+        "model_version": model_rec.version if model_rec else None,
+        "model_name": model_rec.name if model_rec else None,
         "predicted_class": row.predicted_class,
         "target_class_explained": row.target_class_explained,
         "confidence": row.confidence,
@@ -161,7 +182,7 @@ async def analyze_image(
         "object_detections": row.object_detections,
         "ground_truth_label": row.ground_truth_label,
         "is_correct": row.is_correct,
-        "structured_report": build_structured_image_report(
+        "structured_report": None if row.task_type == "vehicle_damage" else build_structured_image_report(
             row, model_rec, object_detection=row.object_detections, task_type=row.task_type
         ),
         "created_at": row.created_at,
@@ -231,13 +252,14 @@ def list_analyses(
 ):
     rows = db.query(ImageAnalysis).order_by(ImageAnalysis.created_at.desc()).limit(limit).all()
     ids = {row.model_id for row in rows if row.model_id}
-    versions = {model.id: model.version for model in db.query(ModelRecord).filter(ModelRecord.id.in_(ids)).all()}
+    models = {model.id: (model.name, model.version) for model in db.query(ModelRecord).filter(ModelRecord.id.in_(ids)).all()}
     return [
         {
             "id": r.id,
             "original_filename": r.original_filename,
             "task_type": r.task_type,
-            "model_version": versions.get(r.model_id),
+            "model_version": models.get(r.model_id, (None, None))[1],
+            "model_name": models.get(r.model_id, (None, None))[0],
             "predicted_class": r.predicted_class,
             "target_class_explained": r.target_class_explained,
             "confidence": r.confidence,
@@ -263,6 +285,9 @@ def get_analysis(analysis_id: str, db: Session = Depends(get_db), _: User = Depe
         "id": r.id,
         "original_filename": r.original_filename,
         "task_type": r.task_type,
+        "model_id": r.model_id,
+        "model_version": model_rec.version if model_rec else None,
+        "model_name": model_rec.name if model_rec else None,
         "predicted_class": r.predicted_class,
         "target_class_explained": r.target_class_explained,
         "confidence": r.confidence,

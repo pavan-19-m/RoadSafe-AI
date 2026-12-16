@@ -3,29 +3,31 @@
 import base64
 import hashlib
 import io
+import json
+import logging
 import threading
 import uuid
 from zipfile import BadZipFile
 
 from fastapi import APIRouter, Depends, File, Query, UploadFile
 from sqlalchemy.orm import Session
-import torch
 
 from ...core.config import get_settings
 from ...core.exceptions import AppError, NotFoundError
 from ...db.models import BatchImageExperiment, ImageAnalysis, ModelRecord, TrainingJob, User
 from ...db.session import get_db
-from ...ml.accident_cnn import accident_eval_transforms, build_accident_resnet18
+from ...ml.accident_cnn import accident_eval_transforms
 from ...ml.damage_archive import DAMAGE_CLASSES, MAX_IMAGE, combine_archives, decode_image, inspect_archive
 from ...ml.gradcam import run_gradcam_inference
 from ...security.rbac import Role, get_current_user, require_roles
-from ...services.damage_service import DAMAGE_MODEL, execute_damage_job
+from ...services.damage_service import DAMAGE_MODEL, execute_damage_job, load_active_damage_model
 from ...services.experiment_settings import current_experiment_settings
 from ...services.image_service import analyze_road_image_bytes
 from ...storage.factory import get_storage
 
 router = APIRouter(prefix="/images/severity", tags=["Vehicle damage severity"])
 _queue_lock = threading.Lock()
+logger = logging.getLogger(__name__)
 
 
 @router.get("/models")
@@ -102,77 +104,91 @@ def queue_damage(job_id: str, epochs: int | None = Query(None, ge=1, le=30),
 
 
 @router.post("/predict")
-def predict_damage(files: list[UploadFile] = File(...), db: Session = Depends(get_db),
+def predict_damage(files: list[UploadFile] = File(...), include_artifacts: bool = Query(True),
+                   include_scene: bool = Query(True), db: Session = Depends(get_db),
                    user: User = Depends(require_roles(Role.ADMIN, Role.ANALYST))):
-    if not 1 <= len(files) <= 10:
-        raise AppError("Upload between 1 and 10 images", status_code=400)
-    record = db.query(ModelRecord).filter_by(model_type=DAMAGE_MODEL, status="ACTIVE").order_by(
-        ModelRecord.version.desc()).first()
-    if not record:
-        raise AppError("Severity model not trained or no evaluated version is active", status_code=409)
-    raw = get_storage().get_bytes(record.artifact_path)
-    checkpoint = torch.load(io.BytesIO(raw), map_location="cpu", weights_only=True)
-    if checkpoint["class_names"] != DAMAGE_CLASSES or checkpoint["preprocessing"] != "resnet18-imagenet-224-v1":
-        raise AppError("Checkpoint metadata is incompatible", status_code=500)
-    model = build_accident_resnet18(3, pretrained=False)
-    model.load_state_dict(checkpoint["state_dict"])
+    if not 5 <= len(files) <= 100:
+        raise AppError("Upload between 5 and 100 images", status_code=400)
+    model, record = load_active_damage_model(db)
     items = []
     experiment_id = str(uuid.uuid4())
     storage = get_storage()
     for file in files:
-        item = {"filename": file.filename, "model_id": record.id, "model_version": record.version}
+        item = {"filename": file.filename, "model_id": record.id,
+                "model_name": record.name, "model_version": record.version,
+                "task_type": "vehicle_damage", "scene": "skipped"}
         items.append(item)
-        content = file.file.read(MAX_IMAGE + 1)
         try:
+            content = file.file.read(MAX_IMAGE + 1)
             if len(content) > MAX_IMAGE:
                 raise ValueError("Image exceeds 8 MiB")
             image = decode_image(content)
         except Exception as exc:
             item.update(status="rejected", warning=str(exc))
             continue
-        try:
-            scene = analyze_road_image_bytes(db, user.id, file.filename or "image.jpg", content,
-                                             task_type="accident_scene", run_detector=True)
-            item.update(scene=scene.predicted_class, objects=scene.object_detections)
-        except NotFoundError:
-            item["scene"] = "unavailable"
-        except (AppError, OSError, RuntimeError) as exc:
-            db.rollback()
-            item.update(scene="unavailable", scene_warning=f"Scene analysis failed: {exc}")
         image.thumbnail((768, 768))
-        result = run_gradcam_inference(
-            model, image, class_names=DAMAGE_CLASSES, target_layer=model.layer4[-1],
-            target_layer_name="layer4[-1]", transform=accident_eval_transforms,
-        )
+        try:
+            result = run_gradcam_inference(
+                model, image, class_names=DAMAGE_CLASSES, target_layer=model.layer4[-1],
+                target_layer_name="layer4[-1]", transform=accident_eval_transforms,
+            )
+        except Exception:
+            logger.exception("Damage inference failed for batch %s, image %s", experiment_id, len(items))
+            item.update(status="failed", warning="Damage inference failed for this image.")
+            continue
         overlay_bytes = result.pop("overlay_png")
         heatmap_bytes = result.pop("heatmap_png")
         original = io.BytesIO()
-        image.save(original, format="PNG")
-        keys = {kind: f"images/damage/{experiment_id}/{len(items)}_{kind}.png"
-                for kind in ("original", "heatmap", "overlay")}
-        for kind, data in (("original", original.getvalue()), ("heatmap", heatmap_bytes), ("overlay", overlay_bytes)):
-            storage.put_bytes(keys[kind], data, content_type="image/png")
-        analysis = ImageAnalysis(
-            original_filename=(file.filename or "image.png")[:255], image_path=keys["original"],
-            model_id=record.id, predicted_class=result["predicted_class"],
-            target_class_explained=result["target_class_explained"], confidence=result["confidence"],
-            probabilities=result["probabilities"], gradcam_heatmap_path=keys["heatmap"],
-            gradcam_overlay_path=keys["overlay"], target_layer=result["target_layer"],
-            task_type="vehicle_damage", object_detections=item.get("objects") or {},
-            experiment_id=experiment_id, created_by=user.id,
-        )
-        db.add(analysis)
-        db.flush()
-        item["analysis_id"] = analysis.id
-        item.update(result, status="estimated" if item["scene"] != "unavailable" else "unverified_scene",
-                    overlay_png_base64=base64.b64encode(overlay_bytes).decode(),
-                    heatmap_png_base64=base64.b64encode(heatmap_bytes).decode(),
-                    original_png_base64=base64.b64encode(original.getvalue()).decode(), warning=(
-                        "Accident scene checkpoint is unavailable. This damage estimate is unverified. "
-                        if item["scene"] == "unavailable" else
-                        "Scene classified Non-Accident. Inspect close-up context and check that the image contains vehicle damage. "
-                        if item["scene"] != "Accident" else ""
-                    ) + "Scores are uncalibrated. A photograph cannot establish injury outcomes.")
+        try:
+            json.dumps(result, allow_nan=False)
+            image.save(original, format="PNG")
+            keys = {kind: f"images/damage/{experiment_id}/{len(items)}_{kind}.png"
+                    for kind in ("original", "heatmap", "overlay")}
+            for kind, data in (("original", original.getvalue()), ("heatmap", heatmap_bytes), ("overlay", overlay_bytes)):
+                storage.put_bytes(keys[kind], data, content_type="image/png")
+            with db.begin_nested():
+                analysis = ImageAnalysis(
+                    original_filename=(file.filename or "image.png")[:255], image_path=keys["original"],
+                    model_id=record.id, predicted_class=result["predicted_class"],
+                    target_class_explained=result["target_class_explained"], confidence=result["confidence"],
+                    probabilities=result["probabilities"], gradcam_heatmap_path=keys["heatmap"],
+                    gradcam_overlay_path=keys["overlay"], target_layer=result["target_layer"],
+                    task_type="vehicle_damage", object_detections={}, experiment_id=experiment_id, created_by=user.id,
+                )
+                db.add(analysis)
+                db.flush()
+        except Exception:
+            logger.exception("Damage result could not be stored for batch %s, image %s", experiment_id, len(items))
+            item.update(status="failed", warning="Damage results could not be saved for this image.")
+            continue
+
+        item.update(result, analysis_id=analysis.id, status="estimated",
+                    warning="Scores are uncalibrated. A photograph cannot establish injury outcomes.")
+        if include_scene:
+            try:
+                with db.begin_nested():
+                    scene = analyze_road_image_bytes(
+                        db, user.id, file.filename or "image.jpg", content,
+                        task_type="accident_scene", run_detector=True, commit=False,
+                    )
+                    objects = scene.object_detections or {}
+                    json.dumps(objects, allow_nan=False)
+                    scene_class = scene.predicted_class
+                    scene_confidence = float(scene.confidence)
+                    json.dumps(scene_confidence, allow_nan=False)
+                    analysis.object_detections = objects
+                item.update(scene=scene_class, scene_confidence=scene_confidence, objects=objects)
+                if objects.get("status") == "unavailable":
+                    item["detector_warning"] = "Object detection unavailable for this image."
+            except Exception:
+                logger.exception("Optional scene analysis failed for batch %s, image %s", experiment_id, len(items))
+                item.update(scene="unavailable", scene_warning="Scene analysis unavailable for this image.")
+        if include_artifacts and len(files) <= 10:
+            item.update(
+                overlay_png_base64=base64.b64encode(overlay_bytes).decode(),
+                heatmap_png_base64=base64.b64encode(heatmap_bytes).decode(),
+                original_png_base64=base64.b64encode(original.getvalue()).decode(),
+            )
     processed = sum("analysis_id" in item for item in items)
     db.add(BatchImageExperiment(
         id=experiment_id, name="Unseen vehicle damage analysis", dataset_source="Manual image upload",

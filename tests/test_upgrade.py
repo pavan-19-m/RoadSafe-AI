@@ -60,7 +60,7 @@ def test_combined_haka_and_unseen_shap():
     with TestClient(app) as client:
         admin = login(client, "admin", "Admin@12345")
         active_haka = client.get("/api/v1/models?model_type=haka&status=ACTIVE", headers=admin).json()
-        previous = max(active_haka, key=lambda model: model["version"])
+        previous = max(active_haka, key=lambda model: model["version"], default=None)
         ids = []
         for index, heading in enumerate([f"speed_source_{index}" for index in range(11)]):
             mapping = CsvMapping(aliases={heading: "speed_kmh"}, target="label", confirmed_injury_semantics=True,
@@ -129,7 +129,21 @@ def test_combined_haka_and_unseen_shap():
             result = wait_for(client, f"/api/v1/predictions/batch-jobs/{resume_id}", admin)["result"]
             assert [row["prediction_id"] for row in result["predictions"]] == [row["prediction_id"] for row in rows]
         assert before == digests(artifact_directory)
-        assert client.patch(f"/api/v1/models/{previous['id']}/status?status_value=ACTIVE", headers=admin).status_code == 200
+
+        body = "speed_kmh,surface\n" + "\n".join(f"{2000 + index},Dry" for index in range(10000))
+        queued = client.post("/api/v1/predictions/batch-jobs", headers=admin,
+                             params={"model_id": model_id, "include_shap": False},
+                             files={"file": ("haka_unseen_10000.csv", body.encode())})
+        assert queued.status_code == 202, queued.text
+        prediction_path = f"/api/v1/predictions/batch-jobs/{queued.json()['job_id']}"
+        status = wait_for(client, prediction_path, admin, limit=240)
+        assert status["processed_rows"] == status["total_rows"] == 10000
+        final_rows = client.get(f"{prediction_path}/results?offset=9996", headers=admin).json()["predictions"]
+        assert [row["source_row"] for row in final_rows] == list(range(9997, 10001))
+        assert all(row["model_id"] == model_id and row["status"] == "predicted" for row in final_rows)
+        assert before == digests(artifact_directory)
+        if previous:
+            assert client.patch(f"/api/v1/models/{previous['id']}/status?status_value=ACTIVE", headers=admin).status_code == 200
 
 
 def test_one_class_rejected_before_queue():
@@ -198,10 +212,10 @@ def test_damage_fixture_zip_training_and_gradcam(monkeypatch):
         from types import SimpleNamespace
         from backend.app.api.v1 import damage
         monkeypatch.setattr(damage, "analyze_road_image_bytes", lambda *args, **kwargs:
-                            SimpleNamespace(predicted_class="Non_Accident", object_detections={"detections": []}))
+                            SimpleNamespace(predicted_class="Non_Accident", confidence=0.8, object_detections={"detections": []}))
         image_bytes = io.BytesIO()
         Image.new("RGB", (64, 64), "purple").save(image_bytes, "PNG")
-        for count in (1, 10):
+        for count in (5, 10):
             payload = [("files", (f"fixture-{index}.png", image_bytes.getvalue(), "image/png")) for index in range(count)]
             inference = client.post("/api/v1/images/severity/predict", headers=admin, files=payload)
             assert inference.status_code == 200, inference.text
@@ -210,9 +224,42 @@ def test_damage_fixture_zip_training_and_gradcam(monkeypatch):
             assert all(item["overlay_png_base64"].startswith("iVBOR") and
                        item["heatmap_png_base64"].startswith("iVBOR") and item["scene"] == "Non_Accident"
                        for item in batch["items"])
+        scene_analysis = damage.analyze_road_image_bytes
+
+        def fail_one_scene(*args, **kwargs):
+            if args[2] == "fault.png":
+                raise TypeError("Optional scene failure")
+            return scene_analysis(*args, **kwargs)
+
+        monkeypatch.setattr(damage, "analyze_road_image_bytes", fail_one_scene)
+        files = [("files", (f"fixture-{i}.png", image_bytes.getvalue(), "image/png")) for i in range(6)]
+        files.append(("files", ("fault.png", image_bytes.getvalue(), "image/png")))
+        response = client.post("/api/v1/images/severity/predict?include_artifacts=false", headers=admin, files=files)
+        assert response.status_code == 200, response.text
+        result = response.json()
+        assert result["estimated"] == 7
+        last = result["items"][-1]
+        assert last["scene"] == "unavailable" and last["scene_warning"]
+        gallery_item = client.get(f"/api/v1/images/analyses/{last['analysis_id']}", headers=admin).json()
+        for key in ("predicted_class", "target_class_explained", "model_name", "model_version", "task_type"):
+            assert gallery_item[key] == last[key]
         invalid = client.post("/api/v1/images/severity/predict", headers=admin,
-                              files=[("files", ("invalid.png", b"bad image", "image/png"))])
+                              files=[("files", ("invalid.png", b"bad image", "image/png"))] * 5)
         assert invalid.json()["items"][0]["status"] == "rejected"
+        single = client.post(
+            "/api/v1/images/analyze?task_type=vehicle_damage&target_class=2",
+            headers=admin, files={"file": ("fixture.png", image_bytes.getvalue(), "image/png")},
+        )
+        assert single.status_code == 200, single.text
+        analysis = single.json()
+        assert analysis["model_id"] == versions[0]["id"]
+        assert analysis["target_class_explained"] == "Severe"
+        assert analysis["predicted_class"] == max(analysis["probabilities"], key=analysis["probabilities"].get)
+        invalid_target = client.post(
+            "/api/v1/images/analyze?task_type=accident_scene&target_class=2",
+            headers=admin, files={"file": ("fixture.png", image_bytes.getvalue(), "image/png")},
+        )
+        assert invalid_target.status_code == 422
         assert client.patch(f"/api/v1/models/{versions[0]['id']}/status?status_value=INACTIVE", headers=admin).status_code == 200
         with SessionLocal() as db:
             record = db.get(ModelRecord, versions[0]["id"])

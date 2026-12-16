@@ -7,6 +7,9 @@ from time import perf_counter
 
 import torch
 
+from ..core.exceptions import AppError
+from ..ml.accident_cnn import build_accident_resnet18
+from ..ml.damage_archive import DAMAGE_CLASSES
 from ..db.models import ModelRecord, TrainingJob
 from ..db.session import SessionLocal
 from ..ml.damage_cnn import train_damage
@@ -14,6 +17,20 @@ from ..ml.trainer import serialize_torch_checkpoint
 from ..storage.factory import get_storage
 
 DAMAGE_MODEL = "vehicle_damage_resnet18"
+
+
+def load_active_damage_model(db):
+    record = db.query(ModelRecord).filter_by(model_type=DAMAGE_MODEL, status="ACTIVE").order_by(
+        ModelRecord.version.desc()).first()
+    if not record:
+        raise AppError("Severity model not trained or no evaluated version is active", status_code=409)
+    raw = get_storage().get_bytes(record.artifact_path)
+    checkpoint = torch.load(io.BytesIO(raw), map_location="cpu", weights_only=True)
+    if checkpoint["class_names"] != DAMAGE_CLASSES or checkpoint["preprocessing"] != "resnet18-imagenet-224-v1":
+        raise AppError("Checkpoint metadata is incompatible", status_code=500)
+    model = build_accident_resnet18(len(DAMAGE_CLASSES), pretrained=False)
+    model.load_state_dict(checkpoint["state_dict"])
+    return model, record
 
 
 def execute_damage_job(job_id):

@@ -12,7 +12,9 @@ interface AnalysisItem {
   confidence: number;
   target_layer: string;
   target_class_explained?: string;
+  probabilities?: Record<string, number>;
   model_version?: number;
+  model_name?: string;
   experiment_id?: string;
   ground_truth_label?: string | null;
   is_correct?: boolean | null;
@@ -128,7 +130,7 @@ export function GalleryPage() {
                   <StatusBadge status={it.predicted_class} />
                   <span className="text-[#A7B1BA]">{(it.confidence * 100).toFixed(1)}%</span>
                 </div>
-                <p className="text-[11px] text-slate-400">{it.model_version ? `Model v${it.model_version} · ` : ""}{new Date(it.created_at).toLocaleString()} · {it.target_layer}</p>
+                <p className="text-[11px] text-slate-400">{it.model_version ? `${it.model_name || "Model"} v${it.model_version} · ` : ""}{it.task_type?.replaceAll("_", " ")} · {new Date(it.created_at).toLocaleString()} · {it.target_layer}</p>
                 {it.experiment_id && <a className="text-xs underline" href="/experiments">Experiment {it.experiment_id.slice(0, 8)}</a>}
                 {it.ground_truth_label && (
                   <div className="mt-1 text-[11px] text-[#A7B1BA]">
@@ -225,6 +227,14 @@ export function GalleryPage() {
               <span className="font-mono text-[#F2F4F5]">{opacity}%</span>
             </div>
 
+            <p className="text-xs text-slate-300">
+              {selected.model_name || "Model"}{selected.model_version != null && ` v${selected.model_version}`}
+              {selected.task_type && ` · ${selected.task_type.replaceAll("_", " ")}`}
+              {selected.target_class_explained && ` · Grad-CAM target: ${selected.target_class_explained}`}
+              {selected.target_class_explained && selected.probabilities?.[selected.target_class_explained] != null &&
+                ` · Target probability: ${(100 * selected.probabilities[selected.target_class_explained]).toFixed(2)}%`}
+
+            </p>
             <div className="grid gap-4 md:grid-cols-3">
               <div className="space-y-1.5">
                 <div className="text-xs font-medium text-[#A7B1BA]">Original Image</div>

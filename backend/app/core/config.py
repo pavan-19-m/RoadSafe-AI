@@ -53,7 +53,7 @@ class Settings(BaseSettings):
     MAX_DATASET_COLUMNS: int = 5000
     MAX_IMAGE_PIXELS: int = 25_000_000
     MAX_CONCURRENT_TRAINING_JOBS: int = 2
-    MAX_BATCH_PREDICTION_ROWS: int = 5000
+    MAX_BATCH_PREDICTION_ROWS: int = 50000
 
     # Rate limits (requests per minute)
     RATE_LIMIT_AUTH_PER_MIN: int = 20

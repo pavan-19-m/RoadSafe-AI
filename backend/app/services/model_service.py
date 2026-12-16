@@ -76,6 +76,11 @@ def _features_to_dataframe(features: Dict[str, Any], raw_feature_cols: List[str]
     normalized = {str(k).strip().lower(): v for k, v in features.items()}
     if any(not pd.api.types.is_scalar(value) for value in normalized.values()):
         raise AppError("Feature values must be scalar", status_code=422)
+    binary_values = {"yes": 1, "no": 0, "true": 1, "false": 0}
+    for name in ("traffic_signal", "is_weekend", "is_peak_hour"):
+        value = normalized.get(name)
+        if name in numeric_cols and isinstance(value, str):
+            normalized[name] = binary_values.get(value.strip().casefold(), value)
     df_tmp = parse_hour_column(pd.DataFrame([normalized]))
     norm_enriched = df_tmp.iloc[0].to_dict()
     row = {}
@@ -91,13 +96,14 @@ def _features_to_dataframe(features: Dict[str, Any], raw_feature_cols: List[str]
     return pd.DataFrame([row])
 
 
-def prepare_prediction_input(features, prep_bundle):
+def prepare_prediction_input(features, prep_bundle, fields=None):
     df_in = _features_to_dataframe(
         features,
         prep_bundle["raw_feature_cols"],
         prep_bundle["numeric_cols"],
     )
-    fields = feature_schema(prep_bundle)
+    if fields is None:
+        fields = feature_schema(prep_bundle)
     normalized = {str(key).strip().lower(): value for key, value in features.items()}
     available = [field for field in fields if not pd.isna(normalized.get(field["name"], df_in.iloc[0].get(field["name"], np.nan)))]
     if not available or any(field["required"] and field not in available for field in fields):
@@ -121,7 +127,7 @@ def prepare_prediction_input(features, prep_bundle):
 def persist_prediction(
     db, user_id, rec, prep_bundle, features,
     fields, warnings, pred_label, prob_dict,
-    explanation, reasoning_report, source_context=None,
+    explanation, reasoning_report, source_context=None, *, commit=True,
 ):
     warnings.append("Probabilities are model estimates and calibration has not been verified for these inputs.")
     explanation["lineage"] = {
@@ -141,8 +147,11 @@ def persist_prediction(
         created_by=user_id,
     )
     db.add(pred_row)
-    db.commit()
-    db.refresh(pred_row)
+    if commit:
+        db.commit()
+        db.refresh(pred_row)
+    else:
+        db.flush()
     PREDICTIONS_TOTAL.labels(kind="tabular").inc()
 
     return {

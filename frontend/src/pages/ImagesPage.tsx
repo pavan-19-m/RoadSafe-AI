@@ -26,12 +26,14 @@ interface ImageAnalysisRes {
   id: string;
   original_filename: string;
   task_type: string;
+  model_version?: number;
+  model_name?: string;
   predicted_class: string;
   target_class_explained: string;
   confidence: number;
   probabilities: Record<string, number>;
   target_layer: string;
-  object_detections?: { counts?: Record<string, number>; detections?: Array<{ label: string; confidence: number }> };
+  object_detections?: { image_sha256?: string; gradcam_constant?: boolean; counts?: Record<string, number>; detections?: Array<{ label: string; confidence: number }> };
   ground_truth_label?: string | null;
   is_correct?: boolean | null;
   structured_report?: StructuredReport;
@@ -74,6 +76,7 @@ export function ImagesPage() {
   const qc = useQueryClient();
   const [tab, setTab] = useState<"single" | "batch" | "models">("single");
   const [taskType, setTaskType] = useState<"accident_scene" | "road_surface">("accident_scene");
+  const [singleTask, setSingleTask] = useState<"accident_scene" | "road_surface" | "vehicle_damage">("accident_scene");
   const [selectedSample, setSelectedSample] = useState<string>("");
   const [file, setFile] = useState<File | null>(null);
   const [batchFiles, setBatchFiles] = useState<FileList | null>(null);
@@ -86,8 +89,9 @@ export function ImagesPage() {
   const [running, setRunning] = useState(false);
 
   const { data: samplesData } = useQuery({
-    queryKey: ["image-samples", taskType],
-    queryFn: () => apiRequest<{ samples: ImageSample[] }>(`/images/samples?task_type=${taskType}`),
+    queryKey: ["image-samples", singleTask],
+    enabled: singleTask !== "vehicle_damage",
+    queryFn: () => apiRequest<{ samples: ImageSample[] }>(`/images/samples?task_type=${singleTask}`),
   });
 
   const { data: experiments } = useQuery({
@@ -105,7 +109,7 @@ export function ImagesPage() {
     setErr(null);
     setRunning(true);
     try {
-      const qs = new URLSearchParams({ task_type: taskType });
+      const qs = new URLSearchParams({ task_type: singleTask });
       if (!file && selectedSample !== "") qs.set("sample_id", selectedSample);
       if (targetClass !== "") qs.set("target_class", targetClass);
       const fd = new FormData();
@@ -246,25 +250,30 @@ export function ImagesPage() {
       {tab === "single" && (
         <>
           {(user?.role === "ADMIN" || user?.role === "ANALYST") && (
-            <form onSubmit={handleAnalyze} className="rs-card grid gap-3 p-4 sm:grid-cols-5">
+            <form onSubmit={handleAnalyze} className="rs-card grid items-end gap-3 p-4 sm:grid-cols-2 xl:grid-cols-3">
               <select
-                value={taskType}
+                aria-label="Analysis task"
+                value={singleTask}
                 onChange={(e) => {
-                  setTaskType(e.target.value as "accident_scene" | "road_surface");
+                  setSingleTask(e.target.value as typeof singleTask);
                   setSelectedSample("");
+                  setTargetClass("");
                 }}
                 className="rounded-lg border border-[#253A4D] bg-[#101820] px-3 py-1.5 text-xs text-[#F2F4F5]"
               >
                 <option value="accident_scene">Task: Accident Scene (ResNet18 + COCO)</option>
                 <option value="road_surface">Task: Road Surface (Plain vs Pothole)</option>
+                <option value="vehicle_damage">Task: Vehicle Damage Severity (ResNet18)</option>
               </select>
-              <input
-                type="file"
-                accept="image/jpeg,image/png,image/webp"
-                onChange={(e) => setFile(e.target.files?.[0] || null)}
-                className="text-xs text-[#A7B1BA] file:mr-2 file:rounded file:border-0 file:bg-[#101820] file:px-2.5 file:py-1.5 file:text-xs file:text-[#E04F45]"
-              />
+              <label className="block min-w-0 cursor-pointer rounded-lg border border-dashed border-[#253A4D] bg-[#101820] p-3 hover:border-[#E04F45] focus-within:border-[#E04F45]">
+                <span className="block text-xs font-medium">Choose image</span>
+                <span className="block break-all text-xs text-[#A7B1BA]">{file?.name || "JPEG, PNG, or WebP"}</span>
+                <input className="sr-only" type="file" accept="image/jpeg,image/png,image/webp" disabled={running}
+                  onChange={(e) => { setFile(e.target.files?.[0] || null); setSelectedSample(""); }} />
+              </label>
               <select
+                aria-label="Verified sample"
+                disabled={singleTask === "vehicle_damage"}
                 value={selectedSample}
                 onChange={(e) => {
                   setSelectedSample(e.target.value);
@@ -280,13 +289,15 @@ export function ImagesPage() {
                 ))}
               </select>
               <select
+                aria-label="Grad-CAM target class"
                 value={targetClass}
                 onChange={(e) => setTargetClass(e.target.value)}
                 className="rounded-lg border border-[#253A4D] bg-[#101820] px-3 py-1.5 text-xs text-[#F2F4F5]"
               >
                 <option value="">Grad-CAM: Predicted Class</option>
-                <option value="0">Force Class 0 ({taskType === "accident_scene" ? "Accident" : "Plain"})</option>
-                <option value="1">Force Class 1 ({taskType === "accident_scene" ? "Non_Accident" : "Pothole"})</option>
+                {modelsInfo?.tasks.find((task) => task.task_type === singleTask)?.labels?.map((label, i) => (
+                  <option key={label} value={String(i)}>Explain {label}</option>
+                ))}
               </select>
               <button
                 type="submit"
@@ -306,10 +317,12 @@ export function ImagesPage() {
                   <div>
                     <div className="text-sm font-semibold text-[#F2F4F5]">{result.original_filename}</div>
                     <div className="text-xs text-[#A7B1BA]">
-                      Task: <strong className="text-[#F2F4F5]">{result.task_type}</strong> &middot; Model Confidence:{" "}
+                      Task: <strong className="text-[#F2F4F5]">{result.task_type}</strong>{result.model_version != null && ` · ${result.model_name || "Model"} v${result.model_version}`} &middot; Model Confidence:{" "}
                       <strong className="text-[#F2F4F5]">{(result.confidence * 100).toFixed(2)}%</strong> &middot; Grad-CAM Target:{" "}
                       <strong className="text-[#F2F4F5]">{result.target_class_explained}</strong> &middot; Layer:{" "}
                       <strong className="font-mono text-[#E04F45]">{result.target_layer}</strong>
+                      {result.object_detections?.image_sha256 && <span title={result.object_detections.image_sha256}> · Image {result.object_detections.image_sha256.slice(0, 12)}</span>}
+                      {result.object_detections?.gradcam_constant && <p>This target produced a uniform Grad-CAM map.</p>}
                     </div>
                   </div>
                   <div className="flex items-center gap-2">
@@ -324,8 +337,19 @@ export function ImagesPage() {
                   </div>
                 </div>
 
+                <p className="text-xs text-[#A7B1BA]">
+                  Prediction: {result.predicted_class} · Explanation target: {result.target_class_explained}
+                  {result.probabilities?.[result.target_class_explained] != null &&
+                    ` · Target probability: ${(100 * result.probabilities[result.target_class_explained]).toFixed(2)}%`}
+                </p>
+                <div className="flex flex-wrap gap-3 text-xs">
+                  {Object.entries(result.probabilities || {}).map(([label, probability]) => (
+                    <span key={label}>{label}: {(100 * probability).toFixed(2)}%</span>
+                  ))}
+                </div>
+                {result.task_type === "vehicle_damage" && <p className="text-xs text-[#A7B1BA]">Visible damage alone cannot establish injury severity.</p>}
                 <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-                  {(["original", "annotated", "heatmap", "overlay"] as const).map((kind) => (
+                  {(["original", "annotated", "heatmap", "overlay"] as const).filter((kind) => result.task_type !== "vehicle_damage" || kind !== "annotated").map((kind) => (
                     <div key={kind} className="rounded-lg border border-[#253A4D] bg-[#101820] p-2">
                       <div className="mb-1.5 text-[11px] font-medium uppercase tracking-wider text-[#A7B1BA]">
                         {kind === "annotated" ? "COCO Object Detection" : `Grad-CAM ${kind}`}

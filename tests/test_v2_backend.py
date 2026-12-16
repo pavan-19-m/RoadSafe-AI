@@ -647,3 +647,58 @@ def test_malformed_csv_vs_missing_target_errors(client: TestClient):
     )
     assert missing_target.status_code == 400
     assert "target column" in missing_target.json()["detail"].lower()
+
+
+@pytest.mark.parametrize("size,excel", [(2000, False), (5001, False), (5501, False), (8000, False), (10000, False), (15000, False), (10000, True)])
+def test_large_prediction_job_and_export(client, active_logistic_model, size, excel):
+    import csv
+    import hashlib
+    import time
+
+    headers = _login(client, "analyst@roadsafe.ai", "Analyst@12345")
+    frame = pd.read_csv(io.BytesIO(_make_sample_csv_bytes(size))).drop(columns="Accident_severity")
+    if size == 5001:
+        frame.loc[0, "Accident_severity"] = "invalid label"
+        frame.loc[1:, "Accident_severity"] = "Minor"
+    raw = frame.to_csv(index=False).encode()
+    upload = io.BytesIO()
+    if excel:
+        frame.to_excel(upload, index=False, engine="openpyxl")
+    response = client.post(
+        "/api/v1/predictions/batch-jobs",
+        params={"model_id": active_logistic_model["id"], "include_shap": "false"},
+        headers=headers, files={"file": ("unseen.xlsx", upload.getvalue()) if excel else ("unseen.csv", raw)},
+        data={"mapping": '{"target":"Accident_severity","confirmed_injury_semantics":true}'}
+        if size == 5001 else {},
+    )
+    assert response.status_code == 202, response.text
+    path = f"/api/v1/predictions/batch-jobs/{response.json()['job_id']}"
+    deadline = time.monotonic() + 240
+    while time.monotonic() < deadline:
+        status_response = client.get(path, headers=headers)
+        assert status_response.status_code == 200, status_response.text
+        status = status_response.json()
+        assert status["status"] not in {"FAILED", "CANCELLED"}, status
+        if status["status"] == "COMPLETED":
+            break
+        time.sleep(0.4)
+    else:
+        pytest.fail("Large inference job timed out")
+    assert status["processed_rows"] == status["total_rows"] == size
+    assert status["result"] is None
+    page = client.get(f"{path}/results?offset=500&limit=25", headers=headers).json()
+    assert [row["source_row"] for row in page["predictions"]] == list(range(501, 526))
+    if size == 5001:
+        assert status["metrics"]["test_samples"] == size - 1
+    else:
+        assert status["metrics"] is None
+    exported = client.get(f"{path}/export", headers=headers)
+    assert exported.status_code == 200, exported.text
+    rows = list(csv.DictReader(io.StringIO(exported.text)))
+    digest = rows[0]["row_id"].split(":")[0] if excel else hashlib.sha256(raw).hexdigest()
+    assert [row["row_id"] for row in rows] == [f"{digest}:{index}" for index in range(1, size + 1)]
+    if size == 5001:
+        assert rows[0]["status"] == "rejected" and rows[0]["reason"]
+    assert sum(row["status"] == "predicted" for row in rows) == size - (size == 5001)
+    assert all(abs(sum(float(row[f"prob_{label}"]) for label in ("minor", "serious", "fatal")) - 1) < 1e-5
+               for row in rows if row["status"] == "predicted")

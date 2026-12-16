@@ -1,5 +1,6 @@
 """Multi-task Vision Service: AccidentSceneCNN (ResNet18), RoadHazardCNN (Plain/Pothole), COCO FasterRCNN, & Grad-CAM."""
 
+import logging
 import hashlib
 import io
 from pathlib import Path
@@ -15,6 +16,7 @@ from ..core.metrics import PREDICTIONS_TOTAL
 from ..db.models import BatchImageExperiment, ImageAnalysis, ModelRecord
 from ..ml.accident_cnn import (
     ACCIDENT_CLASSES,
+    accident_eval_transforms,
     build_accident_resnet18,
     collect_accident_images,
     get_accident_image_splits,
@@ -33,6 +35,8 @@ from ..ml.object_detector import detect_road_objects
 from ...models.image_cnn import RoadHazardCNN as LegacyRoadHazardCNN
 from ..security.upload_security import sanitize_filename, validate_image_upload
 from ..storage.factory import get_storage
+from .damage_service import load_active_damage_model
+from ..ml.damage_archive import DAMAGE_CLASSES, MAX_IMAGE, decode_image
 from .audit_service import log_audit_event
 
 DEFAULT_IMAGE_ROOT = os.path.abspath(
@@ -170,6 +174,8 @@ def load_active_accident_cnn(db: Session) -> tuple[torch.nn.Module, ModelRecord]
         raise NotFoundError("No trained Accident Scene CNN model found in registry")
     raw = get_storage().get_bytes(rec.artifact_path)
     ckpt = torch.load(io.BytesIO(raw), map_location="cpu", weights_only=True)
+    if ckpt.get("class_names", ACCIDENT_CLASSES) != ACCIDENT_CLASSES:
+        raise AppError("Accident Scene checkpoint class order differs from the configured labels", status_code=409)
     model = build_accident_resnet18(num_classes=len(ACCIDENT_CLASSES), pretrained=False)
     model.load_state_dict(ckpt["state_dict"])
     model.eval()
@@ -209,10 +215,23 @@ def analyze_road_image_bytes(
     experiment_id: Optional[str] = None,
     preloaded: Optional[tuple[torch.nn.Module, ModelRecord]] = None,
     run_detector: bool = True,
+    commit: bool = True,
 ) -> ImageAnalysis:
-    rgb = validate_image_upload(filename, content)
-
-    if task_type == "road_surface":
+    if task_type == "vehicle_damage":
+        if len(content) > MAX_IMAGE:
+            raise AppError("Image exceeds 8 MiB", status_code=413)
+        try:
+            rgb = decode_image(content)
+        except (ValueError, OSError) as exc:
+            raise AppError("Invalid vehicle damage image", status_code=422) from exc
+        rgb.thumbnail((768, 768))
+        model, rec = load_active_damage_model(db)
+        gcam = run_gradcam_inference(
+            model, rgb, target_class=target_class, class_names=DAMAGE_CLASSES,
+            target_layer=model.layer4[-1], target_layer_name="layer4[-1]", transform=accident_eval_transforms,
+        )
+    elif task_type == "road_surface":
+        rgb = validate_image_upload(filename, content)
         model, rec = preloaded if preloaded else load_active_cnn(db)
         gcam = run_gradcam_inference(
             model,
@@ -223,6 +242,7 @@ def analyze_road_image_bytes(
             target_layer_name="conv4",
         )
     else:
+        rgb = validate_image_upload(filename, content)
         model, rec = preloaded if preloaded else load_active_accident_cnn(db)
         gcam = run_gradcam_inference(
             model,
@@ -231,16 +251,19 @@ def analyze_road_image_bytes(
             class_names=ACCIDENT_CLASSES,
             target_layer=model.layer4[-1],
             target_layer_name="layer4[-1]",
+            transform=accident_eval_transforms,
         )
 
-    det_payload = {}
+    det_payload = {"image_sha256": hashlib.sha256(content).hexdigest(),
+                   "gradcam_constant": gcam["is_constant_heatmap"]}
     ann_key = None
     if run_detector:
         try:
             det = detect_road_objects(rgb)
-        except (OSError, RuntimeError):
+        except Exception:
+            logging.getLogger(__name__).exception("Optional COCO object detection failed")
             det = {"status": "unavailable", "detections": []}
-        det_payload = {k: v for k, v in det.items() if k != "annotated_png"}
+        det_payload.update({k: v for k, v in det.items() if k != "annotated_png"})
         if task_type == "accident_scene":
             try:
                 road_model, road_rec = load_active_cnn(db)
@@ -300,8 +323,11 @@ def analyze_road_image_bytes(
         created_by=user_id,
     )
     db.add(row)
-    db.commit()
-    db.refresh(row)
+    if commit:
+        db.commit()
+        db.refresh(row)
+    else:
+        db.flush()
     PREDICTIONS_TOTAL.labels(kind=task_type).inc()
     return row
 
